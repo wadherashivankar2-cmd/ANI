@@ -1,0 +1,95 @@
+"""
+──────────────────────────────────────────────
+Pydantic Schemas (Request / Response Models)
+──────────────────────────────────────────────
+These schemas handle request validation and
+response serialization for all auth endpoints.
+"""
+
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional
+from datetime import datetime
+
+
+# ═══════════════════════════════════════════════
+#  REQUEST SCHEMAS
+# ═══════════════════════════════════════════════
+
+class UserCreate(BaseModel):
+    """Schema for user registration (sign-up)."""
+
+    username: str = Field(
+        ...,
+        min_length=3,
+        max_length=50,
+        description="Unique display name",
+        examples=["johndoe"],
+    )
+    email: EmailStr = Field(
+        ...,
+        description="Valid email address",
+        examples=["john@example.com"],
+    )
+    password: str = Field(
+        ...,
+        min_length=8,
+        max_length=128,
+        description="Password (min 8 characters)",
+        examples=["StrongP@ss1"],
+    )
+
+
+class UserLogin(BaseModel):
+    """Schema for user login."""
+
+    email: EmailStr = Field(
+        ...,
+        description="Registered email address",
+        examples=["john@example.com"],
+    )
+    password: str = Field(
+        ...,
+        description="Account password",
+        examples=["StrongP@ss1"],
+    )
+
+
+class GoogleAuthRequest(BaseModel):
+    """Schema for Google OAuth sign-in."""
+
+    token: str = Field(
+        ...,
+        description="Google ID token from the frontend",
+    )
+
+
+# ═══════════════════════════════════════════════
+#  RESPONSE SCHEMAS
+# ═══════════════════════════════════════════════
+
+class UserResponse(BaseModel):
+    """User data returned in API responses (no sensitive fields)."""
+
+    id: int
+    username: str
+    email: str
+    profile_picture: Optional[str] = None
+    google_account: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True  # Allows creating from ORM model instances
+
+
+class TokenResponse(BaseModel):
+    """Response containing the JWT access token."""
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class MessageResponse(BaseModel):
+    """Generic message response."""
+
+    message: str
