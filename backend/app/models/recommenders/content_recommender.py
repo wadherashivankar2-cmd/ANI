@@ -25,10 +25,7 @@ with open(saved_models_path / "synopsis_tfidf.pkl", "rb") as f:
 
 with open(saved_models_path / "anime_data.pkl", "rb") as f:
     data = pickle.load(f)
-
-# Add a clean_title column for case‑insensitive look‑ups
-data["clean_title"] = data["title"].str.lower().str.strip()
-
+    
 print("Models loaded successfully!")
 
 # -----------------------------
@@ -37,20 +34,22 @@ print("Models loaded successfully!")
 
 genre_matrix = genre_vectorizer.transform(data["genre_text"])
 synopsis_matrix = synopsis_tfidf.transform(data["synopsis_text"])
-
+uid_to_index = dict(
+    zip(
+        data["uid"],
+        data.index
+    )
+)
 # -----------------------------
 # RECOMMEND FUNCTION
 # -----------------------------
 
-def recommend_content(anime_title, top_n=10):
+def recommend_content(uid, top_n=10):
 
-    anime_title = anime_title.lower().strip()
-
-    matches = data[data["clean_title"] == anime_title]
+    matches = data[data["uid"] == uid]
 
     if matches.empty:
         return [{"title": "Anime not found"}]
-
     anime_index = matches.index[0]
 
     # -------------------------
@@ -182,6 +181,9 @@ def recommend_content(anime_title, top_n=10):
     accepted_list = []
     for candidate in representatives_sorted[:top_n]:
         accepted_list.append({
+
+            "uid": int(data.iloc[candidate["index"]]["uid"]),
+
             "title": candidate["display_title"],
             "genres": candidate["genre"],
             "score": candidate["score"],
@@ -196,31 +198,55 @@ def recommend_content(anime_title, top_n=10):
 # -----------------------------
 # GET RAW CONTENT SIMILARITY FOR HYBRID FUSION
 # -----------------------------
-def get_content_similarity_vector(anime_title):
-    anime_title = anime_title.lower().strip()
-    matches = data[data["clean_title"] == anime_title]
-    if matches.empty:
+def get_content_similarity_vector(uid):
+
+    anime_index = uid_to_index.get(uid)
+
+    if anime_index is None:
         return None, None
-    anime_index = matches.index[0]
-    
-    # Use existing vectors
+
+    # -------------------------
+    # QUERY VECTORS
+    # -------------------------
+
     genre_vec = genre_matrix[anime_index]
     synopsis_vec = synopsis_matrix[anime_index]
-    
-    # Compute similarities
-    genre_sim = cosine_similarity(genre_vec, genre_matrix)[0]
-    synopsis_sim = cosine_similarity(synopsis_vec, synopsis_matrix)[0]
-    
-    # Scale and combine
+
+    # -------------------------
+    # SIMILARITIES
+    # -------------------------
+
+    genre_sim = cosine_similarity(
+        genre_vec,
+        genre_matrix
+    )[0]
+
+    synopsis_sim = cosine_similarity(
+        synopsis_vec,
+        synopsis_matrix
+    )[0]
+
+    # remove self before scaling
     genre_sim_for_scaling = genre_sim.copy()
     synopsis_sim_for_scaling = synopsis_sim.copy()
+
     genre_sim_for_scaling[anime_index] = 0
     synopsis_sim_for_scaling[anime_index] = 0
-    
-    genre_sim_scaled_raw = minmax_scale(genre_sim_for_scaling)
-    synopsis_sim_scaled_raw = minmax_scale(synopsis_sim_for_scaling)
-    
-    display_sim = 0.7 * genre_sim_scaled_raw + 0.3 * synopsis_sim_scaled_raw
+
+    # normalize
+    genre_sim_scaled_raw = minmax_scale(
+        genre_sim_for_scaling
+    )
+
+    synopsis_sim_scaled_raw = minmax_scale(
+        synopsis_sim_for_scaling
+    )
+
+    display_sim = (
+        0.7 * genre_sim_scaled_raw
+        + 0.3 * synopsis_sim_scaled_raw
+    )
+
     return anime_index, display_sim
 
 
@@ -231,7 +257,7 @@ def get_content_similarity_vector(anime_title):
 if __name__ == "__main__":
     import sys
     sys.stdout.reconfigure(encoding='utf-8')
-    anime_name = input("Enter anime name: ")
+    anime_name = int(input("Enter anime name: "))
     recommendations = recommend_content(anime_name)
 
     print("\nRecommendations:\n")
