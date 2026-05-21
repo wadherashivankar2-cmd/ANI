@@ -1,11 +1,11 @@
-import pandas as pd
-import numpy as np
-import pickle
 from pathlib import Path
+import pickle
+import numpy as np
 
 # ----------------------------
 # PATHS
 # ----------------------------
+
 BASE_DIR = Path(__file__).resolve().parent
 
 saved_models_path = (
@@ -13,15 +13,10 @@ saved_models_path = (
     / "saved_models"
 )
 
-anime_path = (
-    BASE_DIR.parent
-    / "processed"
-    / "cleaned_animes.csv"
-)
-
 # ----------------------------
 # LOAD MODELS
 # ----------------------------
+
 item_similarity = np.load(
     saved_models_path / "item_similarity.npy"
 )
@@ -33,31 +28,32 @@ anime_to_index = mappings["anime_to_index"]
 index_to_anime = mappings["index_to_anime"]
 
 # ----------------------------
-# LOAD ANIME METADATA
+# LOAD SHARED DATASET
 # ----------------------------
-anime_df = pd.read_csv(anime_path)
 
-# lowercase titles for search
-anime_df["clean_title"] = (
-    anime_df["title"]
-    .str.lower()
-    .str.strip()
-)
+with open(saved_models_path / "anime_data.pkl", "rb") as f:
+    anime_df = pickle.load(f)
+
+print("Models loaded successfully!")
 
 # ----------------------------
-# CREATE LOOKUP DICTS
+# LOOKUP DICTS
 # ----------------------------
-title_to_id = dict(
-    zip(
-        anime_df["clean_title"],
-        anime_df["uid"]
-    )
-)
 
 id_to_title = dict(
     zip(
         anime_df["uid"],
         anime_df["title"]
+    )
+)
+
+id_to_display_title = dict(
+    zip(
+        anime_df["uid"],
+        anime_df.get(
+            "display_title",
+            anime_df["title"]
+        )
     )
 )
 
@@ -75,34 +71,32 @@ id_to_score = dict(
     )
 )
 
-print("Models loaded successfully!")
+id_to_members = dict(
+    zip(
+        anime_df["uid"],
+        anime_df["members"]
+    )
+)
 
 # ----------------------------
 # RECOMMENDER
 # ----------------------------
-def recommend_cf(anime_title, top_k=10):
 
-    anime_title = anime_title.lower().strip()
-
-    # ----------------------------
-    # TITLE -> ANIME ID
-    # ----------------------------
-    anime_id = title_to_id.get(anime_title)
-
-    if anime_id is None:
-        return [{"title": "Anime not found"}]
+def recommend_cf(uid, top_k=10):
 
     # ----------------------------
-    # ANIME ID -> MATRIX INDEX
+    # UID -> MATRIX INDEX
     # ----------------------------
-    idx = anime_to_index.get(anime_id)
+
+    idx = anime_to_index.get(uid)
 
     if idx is None:
-        return []
+        return [{"title": "Anime not found"}]
 
     # ----------------------------
     # SIMILARITY SCORES
     # ----------------------------
+
     similarity_scores = item_similarity[idx]
 
     similar_indices = np.argsort(
@@ -117,16 +111,33 @@ def recommend_cf(anime_title, top_k=10):
         if i == idx:
             continue
 
-        recommended_anime_id = index_to_anime[i]
+        recommended_uid = index_to_anime[i]
 
+        similarity = round(
+            float(similarity_scores[i]),
+            3
+        )
         recommendations.append({
-            "title": id_to_title.get(recommended_anime_id),
-            "genres": id_to_genres.get(recommended_anime_id),
-            "score": id_to_score.get(recommended_anime_id),
-            "similarity": round(
-                float(similarity_scores[i]),
-                3
-            )
+            "uid": int(recommended_uid),
+            "title": id_to_display_title.get(
+                recommended_uid
+            ),
+            "genres": id_to_genres.get(
+                recommended_uid
+            ),
+            "score": float(
+                id_to_score.get(
+                    recommended_uid,
+                    0
+                )
+            ),
+            "members": int(
+                id_to_members.get(
+                    recommended_uid,
+                    0
+                )
+            ),
+            "similarity": similarity
         })
 
         if len(recommendations) >= top_k:
@@ -135,12 +146,41 @@ def recommend_cf(anime_title, top_k=10):
     return recommendations
 
 # ----------------------------
-# TEST LOOP
+# GET RAW CF VECTOR
 # ----------------------------
+
+def get_cf_similarity_vector(uid):
+
+    idx = anime_to_index.get(uid)
+
+    if idx is None:
+        return None, None
+
+    similarity_vector = item_similarity[idx]
+
+    return idx, similarity_vector
+
+# ----------------------------
+# TEST
+# ----------------------------
+
 if __name__ == "__main__":
+
+    import sys
+
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )
+
     while True:
-        anime_name = input("\nEnter anime name: ")
-        results = recommend_cf(anime_name)
+
+        uid = int(
+            input("\nEnter anime uid: ")
+        )
+
+        results = recommend_cf(uid)
+
         print("\nRecommendations:\n")
+
         for anime in results:
             print(anime)
