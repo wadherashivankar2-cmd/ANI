@@ -1,0 +1,5 @@
+# Raw datasets
+backend/app/models/raw/ 
+# Python cache 
+__pycache__/ 
+*.pyc
