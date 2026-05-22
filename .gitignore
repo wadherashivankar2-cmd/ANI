@@ -1,0 +1,12 @@
+# React / Node
+frontend/node_modules/
+
+# Python / FastAPI
+**/__pycache__/
+*.py[cod]
+
+# Secrets and Databases
+*.env
+.env
+*.db
+backend/app.db

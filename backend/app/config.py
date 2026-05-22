@@ -22,7 +22,8 @@ class Settings(BaseSettings):
     # ─── JWT ─────────────────────────────────
     JWT_SECRET_KEY: str = "change-me-to-a-random-secret"
     JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
     # ─── Google OAuth ────────────────────────
     GOOGLE_CLIENT_ID: str = ""

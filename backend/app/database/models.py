@@ -6,7 +6,8 @@ SQLAlchemy ORM models for the application.
 Each class maps to a PostgreSQL table.
 """
 
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .connection import Base
 
@@ -39,5 +40,62 @@ class User(Base):
         nullable=False,
     )
 
+    # ── Relationships ──────────────────────────────────────
+    refresh_tokens = relationship(
+        "RefreshToken",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
     def __repr__(self):
         return f"<User(id={self.id}, username='{self.username}', email='{self.email}')>"
+
+
+class RefreshToken(Base):
+    """
+    RefreshToken model — stores hashed refresh tokens for the dual-token
+    authentication system.
+
+    Design notes:
+        • Only the SHA-256 hash of the token is persisted; the raw token is
+          returned to the client exactly once at creation time.
+        • ``is_revoked`` allows immediate invalidation without deleting the
+          row (useful for audit trails).
+        • Cascade delete on user_id ensures all tokens are removed when the
+          parent user is deleted.
+
+    Fields:
+        id          : Primary key, auto-incremented
+        user_id     : FK → users.id  (cascade delete)
+        token_hash  : SHA-256 hash of the refresh token (indexed for fast lookup)
+        expires_at  : Absolute expiry timestamp (timezone-aware)
+        is_revoked  : Soft-revocation flag
+        created_at  : Timestamp of token creation (auto-set)
+    """
+
+    __tablename__ = "refresh_tokens"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token_hash = Column(String(255), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    is_revoked = Column(Boolean, default=False, nullable=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    # ── Relationships ──────────────────────────────────────
+    user = relationship("User", back_populates="refresh_tokens")
+
+    def __repr__(self):
+        return (
+            f"<RefreshToken(id={self.id}, user_id={self.user_id}, "
+            f"revoked={self.is_revoked})>"
+        )

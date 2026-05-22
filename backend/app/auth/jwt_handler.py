@@ -1,18 +1,26 @@
 """
 ──────────────────────────────────────────────
-JWT Token Handler
+JWT & Refresh-Token Handler
 ──────────────────────────────────────────────
-Creates and verifies JSON Web Tokens for
-stateless authentication.
+Creates and verifies JSON Web Tokens (short-lived)
+and opaque refresh tokens (long-lived) for a
+dual-token authentication system.
 """
 
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+
 from jose import JWTError, jwt
 from app.config import get_settings
 
 settings = get_settings()
 
+
+# ═══════════════════════════════════════════════
+#  ACCESS TOKEN  (short-lived JWT — 15 minutes)
+# ═══════════════════════════════════════════════
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """
@@ -62,3 +70,43 @@ def verify_access_token(token: str) -> Optional[dict]:
         return payload
     except JWTError:
         return None
+
+
+# ═══════════════════════════════════════════════
+#  REFRESH TOKEN  (long-lived opaque string — 30 days)
+# ═══════════════════════════════════════════════
+
+def create_refresh_token() -> tuple[str, datetime]:
+    """
+    Generate a cryptographically secure, opaque refresh token.
+
+    The raw token is returned to the client exactly once.
+    Only its SHA-256 hash should be persisted in the database.
+
+    Returns:
+        A tuple of (raw_token, expires_at) where:
+            - raw_token : 64-character URL-safe hex string
+            - expires_at: timezone-aware UTC expiry timestamp
+    """
+    raw_token = secrets.token_hex(32)  # 256-bit random string
+    expires_at = datetime.now(timezone.utc) + timedelta(
+        days=settings.REFRESH_TOKEN_EXPIRE_DAYS
+    )
+    return raw_token, expires_at
+
+
+def hash_refresh_token(token: str) -> str:
+    """
+    Hash a raw refresh token using SHA-256.
+
+    This hash is what gets stored in the ``refresh_tokens`` table.
+    During validation the incoming token is hashed again and compared
+    against the stored value.
+
+    Args:
+        token: The raw refresh token string
+
+    Returns:
+        Hex-encoded SHA-256 digest
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

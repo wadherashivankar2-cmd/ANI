@@ -14,10 +14,10 @@ settings = get_settings()
 
 # ─── Engine ──────────────────────────────────
 # pool_pre_ping=True ensures stale connections are recycled automatically
+DATABASE_URL = "sqlite:///./app.db"
+
 engine = create_engine(
-    settings.DATABASE_URL,
-    pool_pre_ping=True,
-    echo=False,  # Set to True for SQL debug logging
+    DATABASE_URL, connect_args={"check_same_thread": False}
 )
 
 # ─── Session Factory ─────────────────────────
