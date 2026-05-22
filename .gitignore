@@ -10,3 +10,8 @@ frontend/node_modules/
 .env
 *.db
 backend/app.db
+# Raw datasets
+backend/app/models/raw/ 
+# Python cache 
+__pycache__/ 
+*.pyc
