@@ -46,7 +46,40 @@ def set_auto_cache(query: str, results, ttl=3600):
 # =================================================
 # OPTIONAL HELPERS
 # =================================================
+# =================================================
+# RECOMMENDATION CACHE
+# =================================================
 
+def get_recommendation_cache(uid: int, top_k: int):
+    key = f"recommend:{uid}:{top_k}"
+
+    data = redis_client.get(key)
+
+    if data:
+        print(f"[CACHE HIT] {key}")
+        return json.loads(data)
+
+    print(f"[CACHE MISS] {key}")
+    return None
+
+
+def set_recommendation_cache(
+    uid: int,
+    top_k: int,
+    results,
+    ttl=3600
+):
+    key = f"recommend:{uid}:{top_k}"
+
+    redis_client.setex(
+        key,
+        ttl,
+        json.dumps(results)
+    )
+
+
+
+    
 def delete_cache(key: str):
     redis_client.delete(key)
 

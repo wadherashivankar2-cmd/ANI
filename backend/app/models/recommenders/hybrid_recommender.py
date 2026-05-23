@@ -1,10 +1,10 @@
-from content_recommender import (
+from app.models.recommenders.content_recommender import (
     recommend_content,
     get_content_similarity_vector,
     data as content_data
 )
 
-from collaborative_recommender import (
+from app.models.recommenders.collaborative_recommender import (
     recommend_cf,
     get_cf_similarity_vector,
     anime_to_index
