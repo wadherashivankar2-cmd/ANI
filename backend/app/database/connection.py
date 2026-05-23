@@ -1,48 +1,26 @@
-"""
-──────────────────────────────────────────────
-Database Connection
-──────────────────────────────────────────────
-Sets up the SQLAlchemy engine, session factory,
-and a dependency for FastAPI route injection.
-"""
-
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
-from app.config import get_settings
+from dotenv import load_dotenv
 
-settings = get_settings()
+# 1. Load the secrets from your .env file
+load_dotenv()
 
-# ─── Engine ──────────────────────────────────
-# pool_pre_ping=True ensures stale connections are recycled automatically
-DATABASE_URL = "sqlite:///./app.db"
+# 2. Grab the Supabase URL
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
 
-engine = create_engine(
-    DATABASE_URL, connect_args={"check_same_thread": False}
-)
+# Add this print line just so we can see it working in the terminal!
+print(f"🔥 CONNECTING TO CLOUD: {SQLALCHEMY_DATABASE_URL} 🔥")
 
-# ─── Session Factory ─────────────────────────
-# Each request gets its own session via the `get_db` dependency
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine,
-)
+# 3. Create the cloud engine
+engine = create_engine(SQLALCHEMY_DATABASE_URL)
 
-# ─── Declarative Base ────────────────────────
-# All ORM models inherit from this base class
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# Keep the Base class so your models still work
 Base = declarative_base()
 
-
 def get_db():
-    """
-    FastAPI dependency that provides a database session.
-    The session is automatically closed after the request.
-
-    Usage in routes:
-        @router.get("/example")
-        def example(db: Session = Depends(get_db)):
-            ...
-    """
     db = SessionLocal()
     try:
         yield db
