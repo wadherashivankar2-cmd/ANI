@@ -8,6 +8,7 @@ import os
 redis_client = redis.Redis(
     host=os.getenv("REDIS_HOST", "localhost"),
     port=int(os.getenv("REDIS_PORT", 6379)),
+    password=os.getenv("REDIS_PASSWORD", None),
     decode_responses=True
 )
 
@@ -17,7 +18,14 @@ redis_client = redis.Redis(
 
 def test_redis_connection():
     try:
-        return redis_client.ping()
-    except Exception as e:
+        redis_client.ping()
+        print("Redis connected successfully!")
+        return True
+
+    except redis.ConnectionError as e:
         print("Redis connection failed:", e)
         return False
+
+# REDIS_HOST=xxxxx.upstash.io
+# REDIS_PORT=6379
+# REDIS_PASSWORD=yourpassword when using Upstash

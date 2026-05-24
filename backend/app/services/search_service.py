@@ -1,10 +1,10 @@
 from rapidfuzz import fuzz
 
 from app.utils.search_index import prefix_index, uid_to_anime
+
 from app.utils.search_utils import (
     clean_text,
     starts_with_query,
-    contains_query,
     remove_duplicates
 )
 
@@ -15,30 +15,39 @@ from app.services.cache_service import (
     set_auto_cache
 )
 
+
 # -----------------------------------
 # AUTOCOMPLETE
 # -----------------------------------
 
 def autocomplete_search(query: str, limit=10):
-    cached = get_auto_cache(query)
-    if cached:
-        return cached[:limit]
 
     query = clean_text(query)
+
     if not query:
         return []
 
+    cached = get_auto_cache(query)
+
+    if cached:
+        return cached[:limit]
+
     candidates = prefix_index.get(query, [])
+
     results = []
 
     for anime in candidates:
+
         if starts_with_query(anime["clean_title"], query):
             results.append(anime)
 
     results = remove_duplicates(results)
 
-    # lightweight sorting (keep fast)
-    results = sorted(results, key=lambda x: x.get("members", 0), reverse=True)
+    results = sorted(
+        results,
+        key=lambda x: x.get("members", 0),
+        reverse=True
+    )
 
     set_auto_cache(query, results)
 
@@ -46,12 +55,13 @@ def autocomplete_search(query: str, limit=10):
 
 
 # -----------------------------------
-# FULL SEARCH (PAGINATED + CACHE FULL LIST ONLY)
+# FULL SEARCH
 # -----------------------------------
 
-def search_anime(query: str, page: int = 1, limit: int = 20):
+def search_anime(query: str, page: int = 1, limit: int = 30):
 
     query = clean_text(query)
+
     if not query:
         return {
             "page": page,
@@ -60,56 +70,118 @@ def search_anime(query: str, page: int = 1, limit: int = 20):
             "results": []
         }
 
-    # -----------------------------
-    # CACHE HIT (FULL LIST)
-    # -----------------------------
+    # -----------------------------------
+    # CACHE HIT
+    # -----------------------------------
+
     cached = get_search_cache(query)
 
     if cached:
         full_results = cached
+
     else:
+
         results = []
 
-        # 1. EXACT MATCH
+        # -----------------------------------
+        # EXACT MATCH
+        # -----------------------------------
+
         for anime in uid_to_anime.values():
+
             if anime["clean_title"] == query:
+
                 a = anime.copy()
                 a["match_score"] = 1000
+
                 results.append(a)
 
-        # 2. PREFIX MATCH
+        # -----------------------------------
+        # PREFIX CANDIDATES
+        # -----------------------------------
+
+        candidate_pool = []
+
         prefix_candidates = prefix_index.get(query, [])
 
-        for anime in prefix_candidates:
+        candidate_pool.extend(prefix_candidates)
+
+        # -----------------------------------
+        # CONTAINS CANDIDATES
+        # -----------------------------------
+
+        for anime in uid_to_anime.values():
+
+            if query in anime["clean_title"]:
+                candidate_pool.append(anime)
+
+        # -----------------------------------
+        # FUZZY FALLBACK
+        # -----------------------------------
+
+        if len(candidate_pool) < 30 and len(query) >= 3:
+
+            for anime in uid_to_anime.values():
+
+                similarity = fuzz.partial_ratio(
+                    query,
+                    anime["clean_title"]
+                )
+
+                if similarity >= 75:
+                    candidate_pool.append(anime)
+
+        # -----------------------------------
+        # REMOVE DUPLICATES
+        # -----------------------------------
+
+        candidate_pool = remove_duplicates(candidate_pool)
+
+        # -----------------------------------
+        # SCORING
+        # -----------------------------------
+
+        for anime in candidate_pool:
+
             a = anime.copy()
 
-            if starts_with_query(anime["clean_title"], query):
+            title = anime["clean_title"]
+
+            # EXACT
+            if title == query:
+                a["match_score"] = 1000
+
+            # PREFIX
+            elif starts_with_query(title, query):
                 a["match_score"] = 800
-            elif contains_query(anime["clean_title"], query):
+
+            # CONTAINS
+            elif query in title:
                 a["match_score"] = 500
+
+            # FUZZY
             else:
-                a["match_score"] = 300
+
+                similarity = fuzz.partial_ratio(
+                    query,
+                    title
+                )
+
+                a["match_score"] = similarity
 
             results.append(a)
 
-        # 3. FUZZY MATCH
-        for anime in uid_to_anime.values():
-            similarity = fuzz.ratio(query, anime["clean_title"])
+        # -----------------------------------
+        # FINAL CLEANUP
+        # -----------------------------------
 
-            if similarity >= 75:
-                a = anime.copy()
-                a["match_score"] = similarity
-                results.append(a)
-
-        # -----------------------------
-        # CLEAN + DEDUPE
-        # -----------------------------
         results = remove_duplicates(results)
 
-        # -----------------------------
-        # SORT (FINAL RANKING)
-        # -----------------------------
-        results = sorted(
+        # -----------------------------------
+        # SORTING
+        # -----------------------------------
+
+        full_results = sorted(
             results,
             key=lambda x: (
                 x.get("match_score", 0),
@@ -119,28 +191,26 @@ def search_anime(query: str, page: int = 1, limit: int = 20):
             reverse=True
         )
 
-        full_results = results
+        # -----------------------------------
+        # CACHE RESULTS
+        # -----------------------------------
 
-        # CACHE FULL LIST ONLY
         set_search_cache(query, full_results)
 
     # -----------------------------------
     # PAGINATION
     # -----------------------------------
+
     total = len(full_results)
 
     start = (page - 1) * limit
     end = start + limit
 
-    if start >= total:
-        return {
-            "page": page,
-            "limit": limit,
-            "total": total,
-            "results": []
-        }
-
     paginated = full_results[start:end]
+
+    # -----------------------------------
+    # RESPONSE
+    # -----------------------------------
 
     return {
         "page": page,
@@ -148,13 +218,13 @@ def search_anime(query: str, page: int = 1, limit: int = 20):
         "total": total,
         "results": [
             {
-                "uid": a["uid"],
-                "title": a["title"],
-                "image_url": a["image_url"],
-                "score": a["score"],
-                "members": a["members"]
+                "uid": anime["uid"],
+                "title": anime["title"],
+                "image_url": anime["image_url"],
+                "score": anime["score"],
+                "members": anime["members"]
             }
-            for a in paginated
+            for anime in paginated
         ]
     }
 
@@ -164,11 +234,8 @@ def search_anime(query: str, page: int = 1, limit: int = 20):
 # -----------------------------------
 
 if __name__ == "__main__":
-    print("\n===== AUTOCOMPLETE TEST =====\n")
-    print(autocomplete_search("nar"))
 
-    print("\n===== FULL SEARCH PAGE 1 =====\n")
-    print(search_anime("dragon", page=1, limit=10))
+    print("\n===== SEARCH TITAN =====\n")
+    print(search_anime("shingeki no kyojin"))
 
-    print("\n===== FULL SEARCH PAGE 2 =====\n")
-    print(search_anime("dragon", page=2, limit=10))
+
