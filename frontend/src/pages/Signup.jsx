@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 
 export default function Signup() {
+  const [username, setUsername] = useState(''); // NEW: Added username state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -16,20 +17,31 @@ export default function Signup() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:8000/api/auth/signup', {
+      const response = await fetch('http://127.0.0.1:8000/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        // NEW: Added username to the package so the backend accepts it!
+        body: JSON.stringify({ username, email, password }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Failed to create account.');
+        // FASTAPI ERROR UNPACKER:
+        let errorMessage = 'Failed to create account.';
+        if (data.detail) {
+          if (typeof data.detail === 'string') {
+            errorMessage = data.detail; 
+          } else if (Array.isArray(data.detail)) {
+            errorMessage = data.detail.msg; 
+          } else {
+            errorMessage = JSON.stringify(data.detail); 
+          }
+        }
+        throw new Error(errorMessage);
       }
 
       console.log('Account Created! Sign-in with your new credentials.');
-      // Optionally redirect them to login after successful standard signup
       navigate('/login');
 
     } catch (err) {
@@ -45,8 +57,7 @@ export default function Signup() {
     setError('');
 
     try {
-      // Send the Google approval token to your FastAPI backend
-      const response = await fetch('http://localhost:8000/api/auth/google', {
+      const response = await fetch('http://127.0.0.1:8000/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: credentialResponse.credential }),
@@ -58,11 +69,9 @@ export default function Signup() {
         throw new Error(data.detail || 'Google Authentication failed');
       }
 
-      // Save dual tokens
       localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('refresh_token', data.refresh_token);
       
-      // Teleport to Dashboard
       navigate('/dashboard');
 
     } catch (err) {
@@ -89,6 +98,20 @@ export default function Signup() {
       {error && <div className="bg-red-900/50 border border-red-500/50 text-red-200 p-4 rounded-xl mb-6 backdrop-blur-md">{error}</div>}
 
       <form onSubmit={handleSignup} className="space-y-6">
+        
+        {/* NEW: Username Input Field */}
+        <div>
+          <label className="block text-sm font-bold text-emerald-300 tracking-wider uppercase mb-2">Username</label>
+          <input
+            type="text"
+            required
+            className="block w-full p-4 bg-black/50 border border-emerald-900/50 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 text-lg text-white placeholder-gray-500 transition-all"
+            placeholder="OtakuKing99"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+
         <div>
           <label className="block text-sm font-bold text-emerald-300 tracking-wider uppercase mb-2">Email Address</label>
           <input
