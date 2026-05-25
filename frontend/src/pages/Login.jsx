@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
+import { useAuth } from '../context/AuthContext'; // 🚨 ADDED IMPORT
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -8,6 +9,9 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  
+  // 🚨 Grab our context functions!
+  const { updateToken, setUser } = useAuth();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -25,8 +29,9 @@ export default function Login() {
 
       if (!response.ok) throw new Error(data.detail || 'Incorrect email or password');
 
-      // THE GOLDEN TICKET: Save the token AND the user profile!
-      localStorage.setItem('access_token', data.access_token);
+      // 🚨 FIX: Update the global Context AND local storage instantly
+      updateToken(data.access_token);
+      setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user)); 
       
       navigate('/dashboard');
@@ -46,15 +51,16 @@ export default function Login() {
       const response = await fetch('http://127.0.0.1:8000/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: credentialResponse.credential }),
+        body: JSON.stringify({ token: credentialResponse.credential }), // The Google ID card
       });
 
       const data = await response.json();
 
       if (!response.ok) throw new Error(data.detail || 'Google Auth failed');
 
-      // Save token AND user profile
-      localStorage.setItem('access_token', data.access_token);
+      // 🚨 FIX: Update the global Context AND local storage instantly
+      updateToken(data.access_token);
+      setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user));
       
       navigate('/dashboard');

@@ -2,53 +2,35 @@
 ──────────────────────────────────────────────
 Google OAuth Token Verification
 ──────────────────────────────────────────────
-Verifies Google ID tokens received from the
-frontend's "Continue with Google" flow.
 """
-
 from typing import Optional
 import httpx
-from app.config import get_settings
 
-settings = get_settings()
-
-# Google's token-info endpoint
 GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
+# 🚨 THE FIX: The exact Client ID your React frontend is actually using
+ACTUAL_CLIENT_ID = "701571050073-os7f1m7at5e3igssmcu53trpfckmf95p.apps.googleusercontent.com"
 
 async def verify_google_token(id_token: str) -> Optional[dict]:
-    """
-    Verify a Google ID token by calling Google's tokeninfo endpoint.
-
-    This is the simplest and most reliable approach:
-    1. Frontend uses Google Sign-In to get an id_token
-    2. Frontend sends the id_token to our backend
-    3. We verify it with Google's API
-
-    Args:
-        id_token: The Google ID token from the frontend
-
-    Returns:
-        Dict with user info (email, name, picture, sub) if valid,
-        None if the token is invalid or expired.
-    """
     try:
         async with httpx.AsyncClient() as client:
-            # Ask Google to verify and decode the token
             response = await client.get(
                 GOOGLE_TOKEN_INFO_URL,
                 params={"id_token": id_token},
             )
 
             if response.status_code != 200:
+                print(f"🚨 Google API Error: {response.text}")
                 return None
 
             token_data = response.json()
 
-            # Verify the token was issued for our app
-            if token_data.get("aud") != settings.GOOGLE_CLIENT_ID:
+            # 🚨 Bypass settings entirely and check against the exact ID we know works
+            if token_data.get("aud") != ACTUAL_CLIENT_ID:
+                print(f"🚨 Mismatch! Expected: {ACTUAL_CLIENT_ID} | Got: {token_data.get('aud')}")
                 return None
 
+            print("✅ SUCCESS: Token verified by Google!")
             return {
                 "email": token_data.get("email"),
                 "name": token_data.get("name", ""),
@@ -57,5 +39,6 @@ async def verify_google_token(id_token: str) -> Optional[dict]:
                 "email_verified": token_data.get("email_verified", "false") == "true",
             }
 
-    except Exception:
+    except Exception as e:
+        print(f"🚨 Verification crashed: {e}")
         return None

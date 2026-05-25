@@ -2,14 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-# Adjust these imports if your SessionLocal is located somewhere else!
 from app.database.connection import SessionLocal 
 from app.models.watchlist import Watchlist
 from app.schemas.watchlist_schema import WatchlistCreate, WatchlistResponse
 
 router = APIRouter(prefix="/watchlist", tags=["Watchlist"])
 
-# Dependency to get the database session
 def get_db():
     db = SessionLocal()
     try:
@@ -17,16 +15,17 @@ def get_db():
     finally:
         db.close()
 
+# 🚨 THE FIX: Removed @limiter.limit("5/minute") and "request: Request"
 @router.post("/add", response_model=WatchlistResponse)
 def add_to_watchlist(item: WatchlistCreate, db: Session = Depends(get_db)):
     # 1. Check if this anime is already on the user's list
     existing_item = db.query(Watchlist).filter(
-        Watchlist.user_id == item.user_id,
+        Watchlist.user_id == str(item.user_id),
         Watchlist.anime_id == item.anime_id
     ).first()
 
     if existing_item:
-        # If it exists, just update the status (e.g., changing from 'to_watch' to 'completed')
+        # If it exists, update the status
         existing_item.status = item.status
         db.commit()
         db.refresh(existing_item)
@@ -40,12 +39,22 @@ def add_to_watchlist(item: WatchlistCreate, db: Session = Depends(get_db)):
     return new_item
 
 @router.get("/{user_id}", response_model=List[WatchlistResponse])
-def get_user_watchlist(user_id: int, status: str = None, db: Session = Depends(get_db)):
-    # 1. Find all items belonging to this user
-    query = db.query(Watchlist).filter(Watchlist.user_id == user_id)
-    
-    # 2. If the frontend asks for a specific status ("to_watch" or "completed"), filter it!
+def get_user_watchlist(user_id: str, status: str = None, db: Session = Depends(get_db)):
+    query = db.query(Watchlist).filter(Watchlist.user_id == str(user_id))
     if status:
         query = query.filter(Watchlist.status == status)
-        
     return query.all()
+
+@router.delete("/{user_id}/{anime_id}")
+def remove_from_watchlist(user_id: str, anime_id: int, db: Session = Depends(get_db)):
+    existing_item = db.query(Watchlist).filter(
+        Watchlist.user_id == str(user_id),
+        Watchlist.anime_id == anime_id
+    ).first()
+
+    if not existing_item:
+        raise HTTPException(status_code=404, detail="Anime not found in vault")
+
+    db.delete(existing_item)
+    db.commit()
+    return {"message": "Successfully removed from vault"}

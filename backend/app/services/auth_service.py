@@ -74,7 +74,8 @@ async def authenticate_google_user(db: Session, token: str) -> User:
             db.commit()
             db.refresh(user)
     else:
-        base_username = email.split("@")
+        # NO BRACKETS NEEDED: Unpacking the split directly into two variables
+        base_username, email_domain = email.split("@")
         username = base_username
         counter = 1
         while db.query(User).filter(User.username == username).first():

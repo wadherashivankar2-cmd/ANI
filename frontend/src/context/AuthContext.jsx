@@ -57,12 +57,53 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, [clearAuth, updateToken]);
 
+  // 🚨 NEW: The Google Login Function
+  const googleLogin = useCallback(async (credentialResponse) => {
+    try {
+      // Send the Google token to our Python backend
+      const response = await fetch("http://127.0.0.1:8000/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: credentialResponse.credential }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to authenticate with backend");
+      }
+
+      const data = await response.json();
+      
+      // Save the token and user using your exact cache bridge setup
+      updateToken(data.access_token);
+      setUser(data.user);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      
+      // Navigate to the home page
+      window.location.href = "/";
+    } catch (err) {
+      console.error("Google Login Error:", err);
+      setError("Failed to sign in with Google.");
+    }
+  }, [updateToken]);
+
   const logout = useCallback(() => {
     clearAuth();
     window.location.href = '/login'; 
   }, [clearAuth]);
 
-  const value = { user, accessToken, isAuthenticated, isLoading, error, setError, logout };
+  // 🚨 ADDED: Exposing googleLogin and setUser to the rest of the app
+  const value = { 
+    user, 
+    setUser, 
+    accessToken, 
+    updateToken, 
+    isAuthenticated, 
+    isLoading, 
+    error, 
+    setError, 
+    logout, 
+    googleLogin 
+  };
 
   return (
     <AuthContext.Provider value={value}>
