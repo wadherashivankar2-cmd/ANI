@@ -44,7 +44,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             {isAuthenticated ? (
               <Link to="/dashboard"
-                    className="px-8 py-4 rounded-2xl font-semibold text-white text-lg
+                className="px-8 py-4 rounded-2xl font-semibold text-white text-lg
                                bg-gradient-to-r from-brand-600 to-brand-500
                                hover:from-brand-500 hover:to-brand-400
                                shadow-xl shadow-brand-500/25
@@ -56,7 +56,7 @@ export default function Home() {
             ) : (
               <>
                 <Link to="/signup"
-                      className="px-8 py-4 rounded-2xl font-semibold text-white text-lg
+                  className="px-8 py-4 rounded-2xl font-semibold text-white text-lg
                                  bg-gradient-to-r from-brand-600 to-brand-500
                                  hover:from-brand-500 hover:to-brand-400
                                  shadow-xl shadow-brand-500/25
@@ -66,7 +66,7 @@ export default function Home() {
                   Get Started Free →
                 </Link>
                 <Link to="/login"
-                      className="px-8 py-4 rounded-2xl font-semibold text-lg
+                  className="px-8 py-4 rounded-2xl font-semibold text-lg
                                  text-white/70 hover:text-white
                                  bg-white/[0.04] border border-white/[0.08]
                                  hover:bg-white/[0.08] hover:border-white/[0.15]
@@ -122,11 +122,11 @@ export default function Home() {
           </span>
           <div className="flex items-center gap-6 text-sm text-white/30">
             <a href="https://fastapi.tiangolo.com" target="_blank" rel="noreferrer"
-               className="hover:text-white/60 transition-colors">FastAPI</a>
+              className="hover:text-white/60 transition-colors">FastAPI</a>
             <a href="https://react.dev" target="_blank" rel="noreferrer"
-               className="hover:text-white/60 transition-colors">React</a>
+              className="hover:text-white/60 transition-colors">React</a>
             <a href="https://tailwindcss.com" target="_blank" rel="noreferrer"
-               className="hover:text-white/60 transition-colors">Tailwind</a>
+              className="hover:text-white/60 transition-colors">Tailwind</a>
           </div>
         </div>
       </footer>

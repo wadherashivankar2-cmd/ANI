@@ -11,7 +11,7 @@ export const useAuth = () => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accessToken, _setAccessToken] = useState(null);
-  const [isLoading, setIsLoading] = useState(true); 
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const isAuthenticated = !!user && !!accessToken;
@@ -42,9 +42,9 @@ export function AuthProvider({ children }) {
         if (!token || !cachedUser) throw new Error("No token or user found");
 
         updateToken(token);
-        
+
         // Feed the cached profile directly to the Dashboard!
-        setUser(JSON.parse(cachedUser)); 
+        setUser(JSON.parse(cachedUser));
 
       } catch (err) {
         console.log("Session Check:", err.message);
@@ -72,12 +72,12 @@ export function AuthProvider({ children }) {
       }
 
       const data = await response.json();
-      
+
       // Save the token and user using your exact cache bridge setup
       updateToken(data.access_token);
       setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user));
-      
+
       // Navigate to the home page
       window.location.href = "/";
     } catch (err) {
@@ -88,21 +88,21 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     clearAuth();
-    window.location.href = '/login'; 
+    window.location.href = '/login';
   }, [clearAuth]);
 
   // 🚨 ADDED: Exposing googleLogin and setUser to the rest of the app
-  const value = { 
-    user, 
-    setUser, 
-    accessToken, 
-    updateToken, 
-    isAuthenticated, 
-    isLoading, 
-    error, 
-    setError, 
-    logout, 
-    googleLogin 
+  const value = {
+    user,
+    setUser,
+    accessToken,
+    updateToken,
+    isAuthenticated,
+    isLoading,
+    error,
+    setError,
+    logout,
+    googleLogin
   };
 
   return (

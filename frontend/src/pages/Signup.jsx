@@ -10,6 +10,11 @@ export default function Signup() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
+  // 🏃‍♂️ Handle bypassing authentication to onboarding pages
+  const handleGuestEntry = () => {
+    navigate('/guest/onboarding');
+  };
+
   // 1. Standard Email/Password Signup
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -31,11 +36,11 @@ export default function Signup() {
         let errorMessage = 'Failed to create account.';
         if (data.detail) {
           if (typeof data.detail === 'string') {
-            errorMessage = data.detail; 
+            errorMessage = data.detail;
           } else if (Array.isArray(data.detail)) {
-            errorMessage = data.detail.msg; 
+            errorMessage = data.detail.msg;
           } else {
-            errorMessage = JSON.stringify(data.detail); 
+            errorMessage = JSON.stringify(data.detail);
           }
         }
         throw new Error(errorMessage);
@@ -71,7 +76,7 @@ export default function Signup() {
 
       localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('refresh_token', data.refresh_token);
-      
+
       navigate('/dashboard');
 
     } catch (err) {
@@ -98,7 +103,7 @@ export default function Signup() {
       {error && <div className="bg-red-900/50 border border-red-500/50 text-red-200 p-4 rounded-xl mb-6 backdrop-blur-md">{error}</div>}
 
       <form onSubmit={handleSignup} className="space-y-6">
-        
+
         {/* NEW: Username Input Field */}
         <div>
           <label className="block text-sm font-bold text-emerald-300 tracking-wider uppercase mb-2">Username</label>
@@ -159,9 +164,22 @@ export default function Signup() {
         />
       </div>
 
-      <p className="mt-10 text-center text-lg text-gray-300">
-        Already a member? <Link to="/login" className="text-emerald-400 font-bold hover:text-emerald-300 hover:underline transition-colors">Log in here!</Link>
-      </p>
+      <div className="mt-10 text-center space-y-4">
+        <p className="text-lg text-gray-300">
+          Already a member? <Link to="/login" className="text-emerald-400 font-bold hover:text-emerald-300 hover:underline transition-colors">Log in here!</Link>
+        </p>
+
+        {/* 🟢 EXPLORE AS GUEST BUTTON ELEMENT */}
+        <div>
+          <button
+            type="button"
+            onClick={handleGuestEntry}
+            className="text-base text-gray-400 hover:text-emerald-400 font-medium tracking-wide transition-all duration-200 underline underline-offset-4 decoration-gray-600 hover:decoration-emerald-400 transform hover:scale-105"
+          >
+            Explore as Guest
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

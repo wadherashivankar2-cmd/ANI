@@ -19,6 +19,7 @@ from app.routes.recommender_routes import router as recommender_router
 from app.routes.watchlist_routes import router as watchlist_router
 from app.routes.auth_routes import router as auth_router 
 from app.routes.anime import router as anime_router
+from app.routes.public_routes import router as public_router
 
 # 4. App Initialization
 app = FastAPI()
@@ -34,7 +35,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173"
-    ],
+      ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -49,4 +50,9 @@ app.include_router(
     anime_router,
     prefix="/anime",
     tags=["Anime"]
+)
+app.include_router(
+    public_router,
+    prefix="/api/v1/public",
+    tags=["Public"]
 )

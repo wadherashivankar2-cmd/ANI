@@ -16,6 +16,10 @@ import AnimeDetailsPage from './pages/AnimeDetailsPage';
 // 🚨 NEW: Import your Vault!
 import WatchlistPage from './pages/WatchlistPage';
 
+// 🟢 GUEST PIPELINE IMPORTS (FIXED: Added explicit .jsx extensions)
+import GuestOnboarding from './pages/GuestOnboarding.jsx';
+import GuestDashboard from './pages/GuestDashboard.jsx';
+
 function App() {
   // Your real Google Client ID is securely in place:
   const googleClientId = "701571050073-os7f1m7at5e3igssmcu53trpfckmf95p.apps.googleusercontent.com";
@@ -23,19 +27,19 @@ function App() {
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       {/* THE CINEMATIC CHARACTER SHOWCASE */}
-      <div 
-        className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-cover bg-center bg-no-repeat" 
-        style={{ 
+      <div
+        className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-cover bg-center bg-no-repeat"
+        style={{
           // Looks directly in your frontend/public folder for epic-bg.jpg
           backgroundImage: "url('/epic-bg.jpg')"
-        }} 
+        }}
       >
         {/* CINEMATIC VIGNETTE OVERLAY */}
         <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-[#060b14]/50 to-[#02050a]/90 backdrop-blur-[2px]"></div>
 
         {/* 🚨 NEW: The Toaster machine! Hovering cleanly over the background */}
-        <Toaster 
-          position="bottom-right" 
+        <Toaster
+          position="bottom-right"
           toastOptions={{
             style: {
               background: '#1f2937', // Dark gray matching your theme
@@ -52,17 +56,21 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            
+
             {/* 2. WIRE UP THE MISSING PAGES */}
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<SearchPage />} />
-            
+
             {/* 🚨 NEW: THE VAULT DOOR */}
             <Route path="/watchlist" element={<WatchlistPage />} />
-            
+
+            {/* 🟢 GUEST ONBOARDING & COLD-DASHBOARD LANES */}
+            <Route path="/guest/onboarding" element={<GuestOnboarding />} />
+            <Route path="/guest/dashboard" element={<GuestDashboard />} />
+
             {/* The Anime Details page requires an ID variable in the URL to know which show to load */}
             <Route path="/anime/:id" element={<AnimeDetailsPage />} />
-            
+
             {/* Catch-all: kicks unauthorized users to login */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>

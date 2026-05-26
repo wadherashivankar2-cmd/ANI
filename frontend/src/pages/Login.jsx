@@ -9,9 +9,14 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  
+
   // 🚨 Grab our context functions!
   const { updateToken, setUser } = useAuth();
+
+  // 🏃‍♂️ Handle bypassing authentication to onboarding pages
+  const handleGuestEntry = () => {
+    navigate('/guest/onboarding');
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -32,8 +37,8 @@ export default function Login() {
       // 🚨 FIX: Update the global Context AND local storage instantly
       updateToken(data.access_token);
       setUser(data.user);
-      localStorage.setItem('user', JSON.stringify(data.user)); 
-      
+      localStorage.setItem('user', JSON.stringify(data.user));
+
       navigate('/dashboard');
 
     } catch (err) {
@@ -62,7 +67,7 @@ export default function Login() {
       updateToken(data.access_token);
       setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user));
-      
+
       navigate('/dashboard');
 
     } catch (err) {
@@ -122,9 +127,22 @@ export default function Login() {
         <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} useOneTap theme="filled_blue" shape="pill" />
       </div>
 
-      <p className="mt-10 text-center text-lg text-gray-300">
-        New to the guild? <Link to="/signup" className="text-cyan-400 font-bold hover:text-cyan-300 hover:underline transition-colors">Join now!</Link>
-      </p>
+      <div className="mt-10 text-center space-y-4">
+        <p className="text-lg text-gray-300">
+          New to the guild? <Link to="/signup" className="text-cyan-400 font-bold hover:text-cyan-300 hover:underline transition-colors">Join now!</Link>
+        </p>
+
+        {/* 🟢 EXPLORE AS GUEST BUTTON ELEMENT */}
+        <div>
+          <button
+            type="button"
+            onClick={handleGuestEntry}
+            className="text-base text-gray-400 hover:text-cyan-400 font-medium tracking-wide transition-all duration-200 underline underline-offset-4 decoration-gray-600 hover:decoration-cyan-400 transform hover:scale-105"
+          >
+            Explore as Guest
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
