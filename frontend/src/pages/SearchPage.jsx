@@ -14,10 +14,10 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  
+
   // NEW: Keeps track of whether the user has actually pressed "Search" yet
   const [hasSearched, setHasSearched] = useState(false);
-  
+
   const LIMIT = 10;
 
   // -----------------------------------
@@ -37,17 +37,25 @@ export default function SearchPage() {
       }
 
       try {
-        // We added some console logs to see what the backend is actually sending!
         console.log("📡 Sending autocomplete request for:", debouncedQuery);
+
+        // Explicitly await the service pipeline delivery
         const data = await autocompleteSearch(debouncedQuery);
-        console.log("📥 Backend responded with:", data);
+
+        console.log("📥 Backend responded successfully! Payload structure:", data);
 
         // SAFETY NET: If the backend sends an array directly, use it. Otherwise, look for .results
         const resultsArray = Array.isArray(data) ? data : data.results || [];
         setSuggestions(resultsArray);
 
       } catch (error) {
-        console.error('🚨 Autocomplete failed:', error);
+        // 🚨 ENHANCED DEBUGGING: Inspect the full network exception block
+        console.error('🚨 Autocomplete network operation failed completely:');
+        console.error('Error Message:', error.message);
+        if (error.response) {
+          console.error('Server Status Response:', error.response.status);
+          console.error('Server Data Payload Context:', error.response.data);
+        }
       }
     };
 
@@ -57,15 +65,15 @@ export default function SearchPage() {
   // -----------------------------------
   // FULL SEARCH
   // -----------------------------------
-  const handleSearch = async (newPage = 1) => {
-    if (!query.trim()) return;
+  const handleSearch = async (newPage = 1, searchQuery = query) => {
+    if (!searchQuery.trim()) return;
 
     try {
       setLoading(true);
       setHasSearched(true); // We officially clicked search!
 
-      const data = await fullSearch(query, newPage, LIMIT);
-      
+      const data = await fullSearch(searchQuery, newPage, LIMIT);
+
       // Safety net for search results too!
       const finalResults = Array.isArray(data) ? data : data.results || [];
       const finalTotal = data.total || finalResults.length;
@@ -91,14 +99,14 @@ export default function SearchPage() {
 
   return (
     <div className="mx-auto max-w-6xl p-6">
-      
+
       {/* HEADER WITH VAULT BUTTON */}
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h1 className="text-4xl font-bold text-white">
           Anime Search
         </h1>
-        <Link 
-          to="/watchlist" 
+        <Link
+          to="/watchlist"
           className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-6 py-3 font-bold text-white transition-all hover:scale-105 hover:bg-purple-500 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)]"
         >
           <span className="mr-2 text-xl">🗄️</span>
@@ -110,7 +118,11 @@ export default function SearchPage() {
       <div className="relative mb-8">
         <div className="flex gap-3">
           <input
-            type="text"
+            type="search"
+            inputMode="search"           // 🟢 FORCE OVERRIDE: Tells OS/hardware components to yield to custom application design
+            autoComplete="one-time-code" // 🟢 HARD DISABLE: Forces stubborn browsers to ignore local history forms
+            autoCorrect="off"            // 🟢 STRIPS OS HOOKS: Disables text prediction frames from layering on top
+            spellCheck="false"           // 🟢 Clean presentation rendering
             value={query}
             placeholder="Search anime..."
             onChange={(e) => setQuery(e.target.value)}
@@ -134,7 +146,7 @@ export default function SearchPage() {
                 onClick={() => {
                   setQuery(anime.title);
                   setSuggestions([]);
-                  handleSearch(1);
+                  handleSearch(1, anime.title);
                 }}
                 className="flex cursor-pointer items-center gap-3 border-b border-gray-700 p-3 transition hover:bg-gray-800"
               >

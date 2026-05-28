@@ -10,7 +10,7 @@ load_dotenv()
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Add this print line just so we can see it working in the terminal!
-print(f"🔥 CONNECTING TO CLOUD: {SQLALCHEMY_DATABASE_URL} 🔥")
+print(f"[DB] CONNECTING TO CLOUD: {SQLALCHEMY_DATABASE_URL}")
 
 # 3. Create the cloud engine
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
