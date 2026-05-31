@@ -77,6 +77,15 @@ id_to_members = dict(
         anime_df["members"]
     )
 )
+id_to_image = dict(
+    zip(
+        anime_df["uid"],
+        anime_df.get(
+            "img_url",
+            [""] * len(anime_df)
+        )
+    )
+)
 
 # ----------------------------
 # RECOMMENDER
@@ -131,13 +140,11 @@ def recommend_cf(uid, top_k=10):
                     0
                 )
             ),
-            "members": int(
-                id_to_members.get(
-                    recommended_uid,
-                    0
-                )
+            "image_url": id_to_image.get(
+                recommended_uid,
+                ""
             ),
-            "similarity": similarity
+            "final_score": similarity
         })
 
         if len(recommendations) >= top_k:

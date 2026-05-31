@@ -1,17 +1,36 @@
-# React / Node
+# -----------------------
+# Node / React
+# -----------------------
+node_modules/
 frontend/node_modules/
 
+dist/
+build/
+
+# -----------------------
 # Python / FastAPI
-**/__pycache__/
+# -----------------------
+__pycache__/
 *.py[cod]
 
-# Secrets and Databases
-*.env
+# -----------------------
+# Environment / Secrets
+# -----------------------
 .env
+*.env
+
+# -----------------------
+# Database
+# -----------------------
 *.db
 backend/app.db
-# Raw datasets
-backend/app/models/raw/ 
-# Python cache 
-__pycache__/ 
-*.pyc
+
+# -----------------------
+# Dataset / ML artifacts
+# -----------------------
+backend/app/models/raw/
+
+# -----------------------
+# OS / misc
+# -----------------------
+.DS_Store

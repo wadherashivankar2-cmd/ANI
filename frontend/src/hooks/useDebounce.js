@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 export default function useDebounce(
   value,
-  delay = 300
+  delay = 1000
 ) {
   const [debouncedValue, setDebouncedValue] =
     useState(value);

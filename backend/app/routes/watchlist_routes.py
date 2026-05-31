@@ -45,6 +45,11 @@ def get_user_watchlist(user_id: str, status: str = None, db: Session = Depends(g
         query = query.filter(Watchlist.status == status)
     return query.all()
 
+@router.get("/{user_id}/latest", response_model=List[WatchlistResponse])
+def get_latest_watchlist(user_id: str, db: Session = Depends(get_db)):
+    from app.services.watchlist_service import get_latest_watchlist_animes
+    return get_latest_watchlist_animes(db, user_id, limit=10)
+
 @router.delete("/{user_id}/{anime_id}")
 def remove_from_watchlist(user_id: str, anime_id: int, db: Session = Depends(get_db)):
     existing_item = db.query(Watchlist).filter(

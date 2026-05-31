@@ -10,7 +10,7 @@ from app.schemas.user_schemas import UserCreate, UserLogin
 
 def create_user_tokens(user: User, db: Session):
     """Generates the dual tokens and saves the refresh token to the database."""
-    access_token = create_access_token(data={"sub": user.id})
+    access_token = create_access_token(data={"sub": str(user.id)})
     raw_refresh, expires_at = create_refresh_token()
     
     db_token = RefreshToken(
@@ -110,7 +110,7 @@ def process_refresh_token(db: Session, refresh_token: str) -> str:
     if db_token.expires_at < datetime.now(timezone.utc):
         raise HTTPException(status_code=401, detail="Refresh token has expired")
 
-    return create_access_token(data={"sub": db_token.user_id})
+    return create_access_token(data={"sub": str(db_token.user_id)})
 
 def revoke_refresh_token(db: Session, user: User, refresh_token: str):
     """Marks a refresh token as revoked in the database upon logout."""

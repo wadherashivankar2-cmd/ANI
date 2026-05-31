@@ -7,7 +7,7 @@ import api from './api';
  * AUTOCOMPLETE SEARCH
  * -----------------------------------
  * Example:
- * /search/autocomplete?q=nar
+ * /api/v1/search/autocomplete?q=nar
  */
 export const autocompleteSearch = async (
   query,
@@ -29,7 +29,7 @@ export const autocompleteSearch = async (
  * FULL SEARCH
  * -----------------------------------
  * Example:
- * /search?q=dragon&page=1&limit=10
+ * /api/v1/search?q=dragon&page=1&limit=10
  */
 export const fullSearch = async (
   query,

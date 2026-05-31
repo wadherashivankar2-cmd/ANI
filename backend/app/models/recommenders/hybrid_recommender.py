@@ -1,7 +1,8 @@
 from app.models.recommenders.content_recommender import (
     recommend_content,
     get_content_similarity_vector,
-    data as content_data
+    data as content_data,
+    uid_to_index
 )
 
 from app.models.recommenders.collaborative_recommender import (
@@ -73,41 +74,12 @@ def recommend_hybrid(
                 continue
 
             fallback_results.append({
-
                 "uid": anime_uid,
-
-                "title": anime.get(
-                    "title",
-                    ""
-                ),
-
-                "genres": anime.get(
-                    "genres",
-                    ""
-                ),
-
-                "score": anime.get(
-                    "score",
-                    0
-                ),
-
-                "content_score": round(
-                    anime.get(
-                        "similarity",
-                        0
-                    ),
-                    3
-                ),
-
-                "cf_score": 0.0,
-
-                "final_score": round(
-                    anime.get(
-                        "similarity",
-                        0
-                    ),
-                    3
-                )
+                "title": anime.get("title", ""),
+                "genres": anime.get("genres", ""),
+                "score": anime.get("score", 0),
+                "image_url": anime.get("image_url", ""),
+                "final_score": round(anime.get("similarity", 0), 3)
             })
 
         return fallback_results[:top_k]
@@ -146,23 +118,11 @@ def recommend_hybrid(
         candidate_uids.add(anime_uid)
 
         metadata_map[anime_uid] = {
-
             "uid": anime_uid,
-
-            "title": anime.get(
-                "title",
-                ""
-            ),
-
-            "genres": anime.get(
-                "genres",
-                ""
-            ),
-
-            "score": anime.get(
-                "score",
-                0
-            )
+            "title": anime.get("title", ""),
+            "genres": anime.get("genres", ""),
+            "score": anime.get("score", 0),
+            "image_url": anime.get("image_url", "")
         }
 
     # ----------------------------
@@ -181,23 +141,11 @@ def recommend_hybrid(
         if anime_uid not in metadata_map:
 
             metadata_map[anime_uid] = {
-
                 "uid": anime_uid,
-
-                "title": anime.get(
-                    "title",
-                    ""
-                ),
-
-                "genres": anime.get(
-                    "genres",
-                    ""
-                ),
-
-                "score": anime.get(
-                    "score",
-                    0
-                )
+                "title": anime.get("title", ""),
+                "genres": anime.get("genres", ""),
+                "score": anime.get("score", 0),
+                "image_url": anime.get("image_url", "")
             }
 
     # ----------------------------
@@ -219,16 +167,8 @@ def recommend_hybrid(
         content_score = 0.0
 
         if content_vector is not None:
-
-            matches = content_data[
-                content_data["uid"]
-                == anime_uid
-            ]
-
-            if not matches.empty:
-
-                idx = matches.index[0]
-
+            idx = uid_to_index.get(anime_uid)
+            if idx is not None:
                 content_score = float(
                     content_vector[idx]
                 )
@@ -276,32 +216,13 @@ def recommend_hybrid(
 
             final_score = content_score
 
-        hybrid_scores[
-            anime_uid
-        ] = {
-
+        hybrid_scores[anime_uid] = {
             "uid": anime_uid,
-
             "title": meta["title"],
-
             "genres": meta["genres"],
-
             "score": meta["score"],
-
-            "content_score": round(
-                content_score,
-                3
-            ),
-
-            "cf_score": round(
-                cf_score,
-                3
-            ),
-
-            "final_score": round(
-                final_score,
-                3
-            )
+            "final_score": round(final_score, 3),
+            "image_url": meta.get("image_url", "")
         }
 
     # ----------------------------
@@ -342,7 +263,5 @@ if __name__ == "__main__":
                 "title": anime["title"],
                 "genres": anime["genres"],
                 "score": anime["score"],
-                "content_score": anime["content_score"],
-                "cf_score": anime["cf_score"],
                 "final_score": anime["final_score"]
             })

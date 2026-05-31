@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
+import { getAccessToken } from '../services/api';
+import { useSaveColdStartPreferences } from '../hooks/useColdStartMutations';
+import { useQueryClient } from '@tanstack/react-query';
 
 const GENRES = [
   { name: 'Action', icon: '⚔️', desc: 'High-octane fights & epic battles' },
@@ -20,6 +24,9 @@ const GENRES = [
 export default function GuestOnboarding() {
   const [selected, setSelected] = useState([]);
   const navigate = useNavigate();
+  const { isAuthenticated, setUser, updateToken } = useAuth();
+  const saveColdStartPreferences = useSaveColdStartPreferences();
+  const queryClient = useQueryClient();
 
   const handleToggle = (genreName) => {
     if (selected.includes(genreName)) {
@@ -35,18 +42,63 @@ export default function GuestOnboarding() {
     }
   };
 
-  const handleEnterGuild = () => {
+  const handleEnterGuild = async () => {
     if (selected.length !== 3) {
       toast.error('Please select exactly 3 genres to proceed!');
       return;
     }
-    
-    // Save to localStorage under 'guest_genres'
-    localStorage.setItem('guest_genres', JSON.stringify(selected));
-    toast.success('Anime matrix loaded! Welcome to the Guild!');
-    
-    // Route to Guest Dashboard
-    navigate('/guest/dashboard');
+
+    console.log('handleEnterGuild called, isAuthenticated:', isAuthenticated);
+
+    if (isAuthenticated) {
+      // For authenticated users, save genres to database using mutation
+      try {
+        console.log('Saving preferences to database...');
+        console.log('Token before saveColdStartPreferences:', getAccessToken());
+        localStorage.setItem('guest_genres', JSON.stringify(selected));
+        await saveColdStartPreferences.mutateAsync({ genres: selected, animes: [] });
+        toast.success('Genres saved! Now select your favorite anime.');
+        // Continue to anime selection to complete onboarding
+        navigate('/guest/anime-selection');
+      } catch (error) {
+        console.error('Error saving preferences:', error);
+        // If auth fails (401), clear stale auth and fall back to guest flow
+        if (error.response?.status === 401) {
+          console.log('401 error, falling back to guest flow');
+          setUser(null);
+          updateToken(null);
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          toast('Session expired. Continuing as guest...', { icon: '👋' });
+
+          // Clear guest cache & localStorage recommendations/anime on fallback as well
+          localStorage.removeItem('guest_recommendations');
+          localStorage.removeItem('guest_selected_anime');
+          queryClient.clear();
+
+          // Fall back to guest flow
+          localStorage.setItem('guest_genres', JSON.stringify(selected));
+          navigate('/guest/anime-selection');
+        } else {
+          toast.error('Failed to save preferences. Please try again.');
+          console.error('Error saving preferences:', error);
+        }
+      }
+    } else {
+      // For guests, clear existing recommendations/selected anime cache
+      localStorage.removeItem('guest_recommendations');
+      localStorage.removeItem('guest_selected_anime');
+      
+      // Invalidate guest TanStack Query caches so fresh fetches are triggered
+      queryClient.clear();
+
+      // Save new genres to localStorage
+      localStorage.setItem('guest_genres', JSON.stringify(selected));
+      toast.success('Anime matrix loaded! Welcome to the Guild!');
+
+      // Route to Guest Anime Selection
+      navigate('/guest/anime-selection');
+    }
   };
 
   const remaining = 3 - selected.length;
@@ -61,7 +113,7 @@ export default function GuestOnboarding() {
       {/* Header */}
       <div className="text-center mb-10">
         <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-semibold text-cyan-400 uppercase tracking-widest mb-4">
-          ✨ Guest Portal
+          ✨ Preference Setup
         </div>
         <h2 className="text-4xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-500 drop-shadow-md">
           Forge Your Anime Path
@@ -147,13 +199,13 @@ export default function GuestOnboarding() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-6 border-t border-cyan-950">
         <button
           type="button"
-          onClick={() => navigate('/login')}
+          onClick={() => isAuthenticated ? navigate('/dashboard') : navigate('/login')}
           className="text-gray-400 hover:text-cyan-400 transition-colors text-sm font-semibold flex items-center gap-2 group"
         >
           <svg className="w-4 h-4 transform group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Back to Login
+          {isAuthenticated ? 'Skip for Now' : 'Back to Login'}
         </button>
 
         <button

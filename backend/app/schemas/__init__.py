@@ -7,3 +7,9 @@ from .user_schemas import (
     GoogleAuthRequest,
     MessageResponse,
 )
+from .cold_start_schemas import (
+    ColdStartPreferenceCreate,
+    ColdStartPreferenceUpdate,
+    ColdStartPreferenceResponse,
+    ColdStartPreferenceRequest,
+)

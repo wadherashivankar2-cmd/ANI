@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { autocompleteSearch, fullSearch } from '../services/searchService';
 import useDebounce from '../hooks/useDebounce';
-import AnimeCard from '../components/AnimeCard';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import AnimeGrid from '../components/AnimeGrid';
 
 export default function SearchPage() {
+  const [searchParams] = useSearchParams();
+  const queryParam = searchParams.get('q') || '';
+  const navigate = useNavigate();
+
   // -----------------------------------
   // STATE
   // -----------------------------------
@@ -12,13 +16,11 @@ export default function SearchPage() {
   const [suggestions, setSuggestions] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   
-  // NEW: Keeps track of whether the user has actually pressed "Search" yet
-  const [hasSearched, setHasSearched] = useState(false);
-  
-  const LIMIT = 10;
+  const LIMIT = 12; // Adjusted to match grid col layout of 4 (multiples of 4 are better)
 
   // -----------------------------------
   // DEBOUNCE
@@ -27,46 +29,72 @@ export default function SearchPage() {
   const totalPages = Math.ceil(total / LIMIT);
 
   // -----------------------------------
+  // URL SEARCH SYNC
+  // -----------------------------------
+  useEffect(() => {
+    if (queryParam.trim()) {
+      setQuery(queryParam);
+      
+      const executeUrlSearch = async () => {
+        try {
+          setLoading(true);
+          setHasSearched(true);
+          const data = await fullSearch(queryParam, 1, LIMIT);
+          const finalResults = Array.isArray(data) ? data : data.results || [];
+          const finalTotal = data.total || finalResults.length;
+          setSearchResults(finalResults);
+          setTotal(finalTotal);
+          setPage(1);
+          setSuggestions([]);
+        } catch (error) {
+        } finally {
+          setLoading(false);
+        }
+      };
+      executeUrlSearch();
+    }
+  }, [queryParam]);
+
+  // -----------------------------------
   // AUTOCOMPLETE
   // -----------------------------------
   useEffect(() => {
     const fetchAutocomplete = async () => {
-      if (!debouncedQuery.trim()) {
+      if (!debouncedQuery.trim() || debouncedQuery === queryParam) {
         setSuggestions([]);
         return;
       }
 
       try {
-        // We added some console logs to see what the backend is actually sending!
-        console.log("📡 Sending autocomplete request for:", debouncedQuery);
         const data = await autocompleteSearch(debouncedQuery);
-        console.log("📥 Backend responded with:", data);
-
-        // SAFETY NET: If the backend sends an array directly, use it. Otherwise, look for .results
         const resultsArray = Array.isArray(data) ? data : data.results || [];
         setSuggestions(resultsArray);
-
       } catch (error) {
-        console.error('🚨 Autocomplete failed:', error);
       }
     };
 
     fetchAutocomplete();
-  }, [debouncedQuery]);
+  }, [debouncedQuery, queryParam]);
 
   // -----------------------------------
   // FULL SEARCH
   // -----------------------------------
+  // Handle clicking on an anime to navigate to details
+  const handleAnimeClick = (anime) => {
+    const animeId = anime.uid || anime.id;
+    if (animeId) {
+      navigate(`/anime/${animeId}`);
+    }
+  };
+
   const handleSearch = async (newPage = 1) => {
     if (!query.trim()) return;
 
     try {
       setLoading(true);
-      setHasSearched(true); // We officially clicked search!
+      setHasSearched(true);
 
       const data = await fullSearch(query, newPage, LIMIT);
-      
-      // Safety net for search results too!
       const finalResults = Array.isArray(data) ? data : data.results || [];
       const finalTotal = data.total || finalResults.length;
       const finalPage = data.page || newPage;
@@ -74,10 +102,9 @@ export default function SearchPage() {
       setSearchResults(finalResults);
       setTotal(finalTotal);
       setPage(finalPage);
-      setSuggestions([]); // remove autocomplete after search
+      setSuggestions([]);
 
     } catch (error) {
-      console.error('🚨 Search failed:', error);
     } finally {
       setLoading(false);
     }
@@ -90,36 +117,40 @@ export default function SearchPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div className="mx-auto max-w-6xl p-6 pt-24 w-full">
       
-      {/* HEADER WITH VAULT BUTTON */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold text-white">
+      {/* HEADER */}
+      <div className="mb-8 text-center animate-fade-in">
+        <h1 className="text-4xl font-bold text-white mb-2">
           Anime Search
         </h1>
-        <Link 
-          to="/watchlist" 
-          className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-6 py-3 font-bold text-white transition-all hover:scale-105 hover:bg-purple-500 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)]"
-        >
-          <span className="mr-2 text-xl">🗄️</span>
-          View My Vault
-        </Link>
+        <p className="text-gray-400">
+          Search for your favorite anime and click to view details
+        </p>
       </div>
 
       {/* SEARCH BAR */}
-      <div className="relative mb-8">
+      <div className="relative mb-8 animate-fade-in">
         <div className="flex gap-3">
-          <input
-            type="text"
-            value={query}
-            placeholder="Search anime..."
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="flex-1 rounded-xl border border-gray-700 bg-[#111827] px-4 py-3 text-white placeholder-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-400/20"
-          />
+          <div className="relative flex-1">
+            <span className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-gray-500">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input
+              type="text"
+              value={query}
+              placeholder="Search favorite anime (e.g. Naruto, Attack on Titan, Death Note)..."
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="w-full pl-12 pr-4 py-3.5 bg-white/[0.03] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl focus:ring-4 focus:ring-cyan-500/10 text-base text-white placeholder-gray-500 transition-all outline-none"
+            />
+          </div>
           <button
             onClick={() => handleSearch(1)}
-            className="rounded-xl bg-blue-600 px-6 py-3 font-medium text-white transition hover:bg-blue-500"
+            disabled={!query.trim()}
+            className="rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 px-7 py-3.5 font-bold text-white transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed disabled:transform-none shadow-[0_4px_15px_rgba(6,182,212,0.15)]"
           >
             Search
           </button>
@@ -138,7 +169,6 @@ export default function SearchPage() {
                 }}
                 className="flex cursor-pointer items-center gap-3 border-b border-gray-700 p-3 transition hover:bg-gray-800"
               >
-                {/* Fallback in case the backend doesn't send images for autocomplete */}
                 {anime.image_url && (
                   <img
                     src={anime.image_url}
@@ -155,45 +185,26 @@ export default function SearchPage() {
         )}
       </div>
 
-      {/* LOADING */}
-      {loading && (
-        <p className="text-gray-300">Searching...</p>
-      )}
-
-      {/* RESULTS */}
-      {!loading && searchResults.length > 0 && (
-        <div className="grid grid-cols-1 gap-6">
-          {searchResults.map((anime) => (
-            <AnimeCard key={anime.uid || anime.id} anime={anime} />
-          ))}
+      {/* SEARCH RESULTS */}
+      {(loading || searchResults.length > 0) && (
+        <div className="w-full">
+          {!loading && <h2 className="text-xl font-bold text-white mb-4 animate-fade-in">Search Results</h2>}
+          <AnimeGrid
+            animes={searchResults}
+            isLoading={loading}
+            onAnimeClick={handleAnimeClick}
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={handleSearch}
+            hideWatchlistButton={true}
+          />
         </div>
       )}
 
-      {/* NO RESULTS (Fixed!) */}
+      {/* NO RESULTS */}
       {!loading && hasSearched && searchResults.length === 0 && (
-        <p className="text-gray-400">No anime found.</p>
-      )}
-
-      {/* PAGINATION */}
-      {!loading && totalPages > 1 && (
-        <div className="mt-10 flex items-center justify-center gap-4">
-          <button
-            disabled={page === 1}
-            onClick={() => handleSearch(page - 1)}
-            className="rounded-lg border border-gray-600 px-4 py-2 text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Prev
-          </button>
-          <span className="text-white">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            disabled={page === totalPages}
-            onClick={() => handleSearch(page + 1)}
-            className="rounded-lg border border-gray-600 px-4 py-2 text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Next
-          </button>
+        <div className="text-center py-12 animate-fade-in">
+          <p className="text-gray-400 text-lg">No anime found. Try a different search term.</p>
         </div>
       )}
     </div>

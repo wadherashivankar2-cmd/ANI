@@ -29,7 +29,7 @@ with open(saved_models_path / "anime_data.pkl", "rb") as f:
 print("Models loaded successfully!")
 
 # -----------------------------
-# PREPARE MATRICES
+# PREPARE MATRICES & CACHES
 # -----------------------------
 
 genre_matrix = genre_vectorizer.transform(data["genre_text"])
@@ -40,17 +40,44 @@ uid_to_index = dict(
         data.index
     )
 )
+
+id_to_image = dict(
+    zip(
+        data["uid"],
+        data.get(
+            "img_url",
+            [""] * len(data)
+        )
+    )
+)
+
+# Precompute lists to avoid slow pandas .iloc/index lookups in loops
+data_titles = data["title"].tolist()
+data_display_titles = data["display_title"].tolist()
+data_genres = data["genre"].tolist()
+data_scores = data["score"].astype(float).tolist()
+data_members = data["members"].astype(float).tolist()
+data_uids = data["uid"].tolist()
+
+# Precompute cleaned titles for fast duplicate checking using base franchise name delimiters
+cleaned_titles = {}
+for idx in range(len(data)):
+    t = data_titles[idx].lower().strip()
+    for delim in [':', ' - ', ' movie', ' film', ' ova', ' special', ' season', ' 2nd', ' 3rd', ' recap']:
+        if delim in t:
+            t = t.split(delim)[0].strip()
+    cleaned_titles[idx] = re.sub(r'[^a-z0-9]', '', t)
+
 # -----------------------------
 # RECOMMEND FUNCTION
 # -----------------------------
 
 def recommend_content(uid, top_n=10):
 
-    matches = data[data["uid"] == uid]
+    anime_index = uid_to_index.get(uid)
 
-    if matches.empty:
+    if anime_index is None:
         return [{"title": "Anime not found"}]
-    anime_index = matches.index[0]
 
     # -------------------------
     # GET QUERY VECTORS
@@ -79,18 +106,18 @@ def recommend_content(uid, top_n=10):
     genre_sim_scaled = genre_sim_scaled_raw.copy()
 
     # genre boost for action/shounen anime
-    if "action" in data.loc[anime_index, "genre"].lower():
+    if "action" in data_genres[anime_index].lower():
         genre_sim_scaled *= 1.3
 
     # weighted fusion (includes genre boost)
     final_sim = 0.7 * genre_sim_scaled + 0.3 * synopsis_sim_scaled_raw
 
     # apply genre overlap boost BEFORE sorting
-    query_genres = set(ast.literal_eval(data.loc[anime_index, "genre"]))
+    query_genres = set(ast.literal_eval(data_genres[anime_index]))
     boosted_sim = final_sim.copy()
     for idx in range(len(boosted_sim)):
         try:
-            candidate_genres = set(ast.literal_eval(data.loc[idx, "genre"]))
+            candidate_genres = set(ast.literal_eval(data_genres[idx]))
             genre_overlap = len(query_genres & candidate_genres)
             if genre_overlap >= 4:  # share 4+ genres
                 boosted_sim[idx] *= 1.5
@@ -99,15 +126,6 @@ def recommend_content(uid, top_n=10):
 
     # unboosted display similarity (guaranteed to be in [0, 1] naturally)
     display_sim = 0.7 * genre_sim_scaled_raw + 0.3 * synopsis_sim_scaled_raw
-
-    # Precompute cleaned titles for fast duplicate checking using base franchise name delimiters
-    cleaned_titles = {}
-    for idx in range(len(data)):
-        t = data.loc[idx, 'title'].lower().strip()
-        for delim in [':', ' - ', ' movie', ' film', ' ova', ' special', ' season', ' 2nd', ' 3rd', ' recap']:
-            if delim in t:
-                t = t.split(delim)[0].strip()
-        cleaned_titles[idx] = re.sub(r'[^a-z0-9]', '', t)
 
     # Compute final scores combining similarity (50%), user rating (30%), and popularity (20%)
     query_clean = cleaned_titles[anime_index]
@@ -122,10 +140,9 @@ def recommend_content(uid, top_n=10):
             if query_clean in cand_clean or cand_clean in query_clean:
                 continue
                 
-        row = data.iloc[idx]
         score = boosted_sim[idx]
-        anime_score = float(row["score"])
-        members = float(row["members"])
+        anime_score = data_scores[idx]
+        members = data_members[idx]
         
         # Popularity score using log scale (max members ~2.5M -> log10 ~6.4)
         pop_score = min(1.0, np.log10(members + 1) / 6.5)
@@ -134,9 +151,9 @@ def recommend_content(uid, top_n=10):
         
         results.append({
             "index": idx,
-            "title": row["title"],
-            "display_title": row["display_title"],
-            "genre": row["genre"],
+            "title": data_titles[idx],
+            "display_title": data_display_titles[idx],
+            "genre": data_genres[idx],
             "score": anime_score,
             "members": members,
             "similarity": display_sim[idx], # store unboosted display similarity
@@ -180,13 +197,13 @@ def recommend_content(uid, top_n=10):
 
     accepted_list = []
     for candidate in representatives_sorted[:top_n]:
+        candidate_uid = int(data_uids[candidate["index"]])
         accepted_list.append({
-
-            "uid": int(data.iloc[candidate["index"]]["uid"]),
-
+            "uid": candidate_uid,
             "title": candidate["display_title"],
             "genres": candidate["genre"],
             "score": candidate["score"],
+            "image_url": id_to_image.get(candidate_uid, ""),
             "similarity": round(float(candidate["similarity"]), 3),
             "final_score": round(float(candidate["final_score"]), 3),
             "clean_title": candidate["clean_title"]

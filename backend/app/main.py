@@ -17,7 +17,8 @@ Base.metadata.create_all(bind=engine)
 from app.routes.search_routes import router as search_router
 from app.routes.recommender_routes import router as recommender_router
 from app.routes.watchlist_routes import router as watchlist_router
-from app.routes.auth_routes import router as auth_router 
+from app.routes.auth_routes import router as auth_router
+from app.routes.cold_start_routes import router as cold_start_router 
 from app.routes.anime import router as anime_router
 from app.routes.public_routes import router as public_router
 
@@ -33,6 +34,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
         "http://localhost:5173",
         "http://127.0.0.1:5173"
       ],
@@ -46,6 +49,7 @@ app.include_router(search_router)
 app.include_router(recommender_router)
 app.include_router(watchlist_router)
 app.include_router(auth_router)
+app.include_router(cold_start_router)
 app.include_router(
     anime_router,
     prefix="/anime",

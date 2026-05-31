@@ -14,7 +14,7 @@ import axios from 'axios';
 
 // Base URL for the FastAPI backend
 // In development, Vite proxies /api to localhost:8000
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const API_BASE_URL = "http://127.0.0.1:8000";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -51,6 +51,9 @@ api.interceptors.request.use(
     const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('Request with token:', config.url, token.substring(0, 20) + '...');
+    } else {
+      console.log('Request without token:', config.url);
     }
     return config;
   },
@@ -122,6 +125,7 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
+      console.log('Attempting token refresh...');
       // The refresh_token cookie is sent automatically (withCredentials: true)
       const { data } = await axios.post(
         `${API_BASE_URL}/auth/refresh`,
@@ -130,6 +134,7 @@ api.interceptors.response.use(
       );
 
       const newAccessToken = data.access_token;
+      console.log('Token refresh successful');
 
       // Update the in-memory token store
       setAccessToken(newAccessToken);
@@ -141,14 +146,15 @@ api.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
       return api(originalRequest);
     } catch (refreshError) {
+      console.error('Token refresh failed:', refreshError);
       // Refresh failed — the 30-day session is dead
       processQueue(null, refreshError);
 
       // Clear in-memory token
       setAccessToken(null);
 
-      // Redirect to login (if not already there)
-      if (window.location.pathname !== '/login') {
+      // Redirect to login (if not already there and not in guest flow)
+      if (window.location.pathname !== '/login' && !window.location.pathname.startsWith('/guest')) {
         window.location.href = '/login';
       }
 
@@ -159,4 +165,21 @@ api.interceptors.response.use(
   }
 );
 
+const recommendationCache = { data: null };
+
+/**
+ * Fetch forged‑for‑you recommendations. Caches the result for the session.
+ * @returns {Promise<any[]>} Array of recommendation objects.
+ */
+export const getRecommendations = async () => {
+  if (recommendationCache.data) {
+    return recommendationCache.data;
+  }
+  const { data } = await api.get('/api/v1/public/forged-for-you');
+  recommendationCache.data = data;
+  return data;
+};
+
 export default api;
+
+

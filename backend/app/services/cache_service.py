@@ -17,7 +17,7 @@ def get_search_cache(query: str):
     return None
 
 
-def set_search_cache(query: str, results, ttl=3600):
+def set_search_cache(query: str, results, ttl=600):
     key = f"search:{query}"
     redis_client.setex(key, ttl, json.dumps(results))
 
@@ -38,7 +38,7 @@ def get_auto_cache(query: str):
     return None
 
 
-def set_auto_cache(query: str, results, ttl=3600):
+def set_auto_cache(query: str, results, ttl=600):
     key = f"auto:{query}"
     redis_client.setex(key, ttl, json.dumps(results))
 
@@ -79,10 +79,67 @@ def set_recommendation_cache(
 
 
 
-    
-def delete_cache(key: str):
-    redis_client.delete(key)
+# =================================================
+# TRENDING CACHE (Global - same for all users)
+# =================================================
+
+def get_trending_cache(limit: int):
+    key = 'trending:global'
+    data = redis_client.get(key)
+
+    if data:
+        print(f'[CACHE HIT] {key}')
+        return json.loads(data)
+
+    print(f'[CACHE MISS] {key}')
+    return None
 
 
-def flush_all_cache():
-    redis_client.flushdb()
+def set_trending_cache(limit: int, results, ttl=3600):  # 1 day
+    key = f'trending:{limit}'
+    redis_client.setex(key, ttl, json.dumps(results))
+
+
+# =================================================
+# TOP-RATED CACHE (Global - same for all users)
+# =================================================
+
+def get_top_rated_cache(limit: int):
+    key = f'top-rated:{limit}'
+    data = redis_client.get(key)
+
+    if data:
+        print(f'[CACHE HIT] {key}')
+        return json.loads(data)
+
+    print(f'[CACHE MISS] {key}')
+    return None
+
+
+def set_top_rated_cache(limit: int, results, ttl=3600):  # 1 day
+    key = f'top-rated:{limit}'
+    redis_client.setex(key, ttl, json.dumps(results))
+
+
+# =================================================
+# FORGED-FOR-YOU CACHE (Keyed by genres)
+# =================================================
+
+def get_forged_cache(genres: list, limit: int):
+    # Sort genres to create consistent key regardless of order
+    genres_key = ','.join(sorted(genres))
+    key = f'forged:{genres_key}:{limit}'
+    data = redis_client.get(key)
+
+    if data:
+        print(f'[CACHE HIT] {key}')
+        return json.loads(data)
+
+    print(f'[CACHE MISS] {key}')
+    return None
+
+
+def set_forged_cache(genres: list, limit: int, results, ttl=86400):  # 1 day
+    genres_key = ','.join(sorted(genres))
+    key = f'forged:{genres_key}:{limit}'
+    redis_client.setex(key, ttl, json.dumps(results))
