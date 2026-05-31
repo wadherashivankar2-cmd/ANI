@@ -19,8 +19,16 @@ export default function SearchPage() {
   const [hasSearched, setHasSearched] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+<<<<<<< HEAD
   
   const LIMIT = 12; // Adjusted to match grid col layout of 4 (multiples of 4 are better)
+=======
+
+  // NEW: Keeps track of whether the user has actually pressed "Search" yet
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const LIMIT = 10;
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
 
   // -----------------------------------
   // DEBOUNCE
@@ -66,10 +74,31 @@ export default function SearchPage() {
       }
 
       try {
+<<<<<<< HEAD
         const data = await autocompleteSearch(debouncedQuery);
+=======
+        console.log("📡 Sending autocomplete request for:", debouncedQuery);
+
+        // Explicitly await the service pipeline delivery
+        const data = await autocompleteSearch(debouncedQuery);
+
+        console.log("📥 Backend responded successfully! Payload structure:", data);
+
+        // SAFETY NET: If the backend sends an array directly, use it. Otherwise, look for .results
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
         const resultsArray = Array.isArray(data) ? data : data.results || [];
         setSuggestions(resultsArray);
       } catch (error) {
+<<<<<<< HEAD
+=======
+        // 🚨 ENHANCED DEBUGGING: Inspect the full network exception block
+        console.error('🚨 Autocomplete network operation failed completely:');
+        console.error('Error Message:', error.message);
+        if (error.response) {
+          console.error('Server Status Response:', error.response.status);
+          console.error('Server Data Payload Context:', error.response.data);
+        }
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
       }
     };
 
@@ -79,6 +108,7 @@ export default function SearchPage() {
   // -----------------------------------
   // FULL SEARCH
   // -----------------------------------
+<<<<<<< HEAD
   // Handle clicking on an anime to navigate to details
   const handleAnimeClick = (anime) => {
     const animeId = anime.uid || anime.id;
@@ -89,12 +119,22 @@ export default function SearchPage() {
 
   const handleSearch = async (newPage = 1) => {
     if (!query.trim()) return;
+=======
+  const handleSearch = async (newPage = 1, searchQuery = query) => {
+    if (!searchQuery.trim()) return;
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
 
     try {
       setLoading(true);
       setHasSearched(true);
 
+<<<<<<< HEAD
       const data = await fullSearch(query, newPage, LIMIT);
+=======
+      const data = await fullSearch(searchQuery, newPage, LIMIT);
+
+      // Safety net for search results too!
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
       const finalResults = Array.isArray(data) ? data : data.results || [];
       const finalTotal = data.total || finalResults.length;
       const finalPage = data.page || newPage;
@@ -117,6 +157,7 @@ export default function SearchPage() {
   };
 
   return (
+<<<<<<< HEAD
     <div className="mx-auto max-w-6xl p-6 pt-24 w-full">
       
       {/* HEADER */}
@@ -127,11 +168,28 @@ export default function SearchPage() {
         <p className="text-gray-400">
           Search for your favorite anime and click to view details
         </p>
+=======
+    <div className="mx-auto max-w-6xl p-6">
+
+      {/* HEADER WITH VAULT BUTTON */}
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="text-4xl font-bold text-white">
+          Anime Search
+        </h1>
+        <Link
+          to="/watchlist"
+          className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-6 py-3 font-bold text-white transition-all hover:scale-105 hover:bg-purple-500 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)]"
+        >
+          <span className="mr-2 text-xl">🗄️</span>
+          View My Vault
+        </Link>
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
       </div>
 
       {/* SEARCH BAR */}
       <div className="relative mb-8 animate-fade-in">
         <div className="flex gap-3">
+<<<<<<< HEAD
           <div className="relative flex-1">
             <span className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-gray-500">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -147,6 +205,20 @@ export default function SearchPage() {
               className="w-full pl-12 pr-4 py-3.5 bg-white/[0.03] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl focus:ring-4 focus:ring-cyan-500/10 text-base text-white placeholder-gray-500 transition-all outline-none"
             />
           </div>
+=======
+          <input
+            type="search"
+            inputMode="search"           // 🟢 FORCE OVERRIDE: Tells OS/hardware components to yield to custom application design
+            autoComplete="one-time-code" // 🟢 HARD DISABLE: Forces stubborn browsers to ignore local history forms
+            autoCorrect="off"            // 🟢 STRIPS OS HOOKS: Disables text prediction frames from layering on top
+            spellCheck="false"           // 🟢 Clean presentation rendering
+            value={query}
+            placeholder="Search anime..."
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className="flex-1 rounded-xl border border-gray-700 bg-[#111827] px-4 py-3 text-white placeholder-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-400/20"
+          />
+>>>>>>> 096b0dbbe28c21497792f401cb8b8d2cd070f766
           <button
             onClick={() => handleSearch(1)}
             disabled={!query.trim()}
@@ -165,7 +237,7 @@ export default function SearchPage() {
                 onClick={() => {
                   setQuery(anime.title);
                   setSuggestions([]);
-                  handleSearch(1);
+                  handleSearch(1, anime.title);
                 }}
                 className="flex cursor-pointer items-center gap-3 border-b border-gray-700 p-3 transition hover:bg-gray-800"
               >
