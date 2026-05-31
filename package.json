@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@tanstack/query-sync-storage-persister": "^5.100.14",
+    "@tanstack/react-query-persist-client": "^5.100.14",
+    "@upstash/redis": "^1.38.0"
+  }
+}

@@ -6,7 +6,7 @@ SQLAlchemy ORM models for the application.
 Each class maps to a PostgreSQL table.
 """
 
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .connection import Base
@@ -99,3 +99,47 @@ class RefreshToken(Base):
             f"<RefreshToken(id={self.id}, user_id={self.user_id}, "
             f"revoked={self.is_revoked})>"
         )
+
+
+class ColdStartPreference(Base):
+    """
+    ColdStartPreference model — stores user preferences from cold start flow.
+
+    Fields:
+        id              : Primary key, auto-incremented
+        user_id         : FK → users.id (cascade delete)
+        genres          : JSON string of selected genres
+        animes          : JSON string of selected anime IDs/titles
+        created_at      : Timestamp of preference creation (auto-set)
+        updated_at      : Timestamp of last update (auto-set)
+    """
+
+    __tablename__ = "cold_start_preferences"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,  # One preference record per user
+        index=True,
+    )
+    genres = Column(Text, nullable=False)  # JSON string: ["Action", "Adventure", ...]
+    animes = Column(Text, nullable=False)  # JSON string: [{"uid": "...", "title": "..."}, ...]
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    # ── Relationships ──────────────────────────────────────
+    user = relationship("User", backref="cold_start_preferences")
+
+    def __repr__(self):
+        return f"<ColdStartPreference(id={self.id}, user_id={self.user_id})>"

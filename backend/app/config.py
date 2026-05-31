@@ -24,13 +24,13 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
-
+    redis_url: str
     # ─── Google OAuth ────────────────────────
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
 
     # ─── App ─────────────────────────────────
-    FRONTEND_URL: str = "http://localhost:5173"
+    FRONTEND_URL: str = "http://127.0.0.1:3000"
     BACKEND_URL: str = "http://localhost:8000"
 
     class Config:

@@ -35,9 +35,11 @@ async def get_current_user(
             return user
     """
     token = credentials.credentials
+    print(f"DEBUG: get_current_user got token = {token[:20]}...")
     payload = verify_access_token(token)
 
     if payload is None:
+        print("DEBUG: get_current_user payload is None!")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
@@ -45,16 +47,29 @@ async def get_current_user(
         )
 
     # Extract user ID from the token payload
-    user_id: int = payload.get("sub")
-    if user_id is None:
+    user_id_raw = payload.get("sub")
+    print(f"DEBUG: get_current_user sub (user_id_raw) = {user_id_raw}")
+    if user_id_raw is None:
+        print("DEBUG: get_current_user user_id is None!")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token payload",
         )
 
+    try:
+        user_id = int(user_id_raw)
+    except ValueError:
+        print(f"DEBUG: get_current_user user_id_raw could not be cast to int: {user_id_raw}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload format",
+        )
+
     # Fetch the user from the database
     user = db.query(User).filter(User.id == user_id).first()
+    print(f"DEBUG: get_current_user fetched user = {user}")
     if user is None:
+        print("DEBUG: get_current_user user not found in DB!")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",

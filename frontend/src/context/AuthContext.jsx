@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { setAccessToken as setApiAccessToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -9,6 +11,7 @@ export const useAuth = () => {
 };
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [accessToken, _setAccessToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -18,6 +21,7 @@ export function AuthProvider({ children }) {
 
   const updateToken = useCallback((token) => {
     _setAccessToken(token);
+    setApiAccessToken(token);
     if (token) {
       localStorage.setItem('access_token', token);
     } else {
@@ -28,8 +32,16 @@ export function AuthProvider({ children }) {
   const clearAuth = useCallback(() => {
     setUser(null);
     updateToken(null);
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
     localStorage.removeItem('user'); // Scrub the profile on logout
-  }, [updateToken]);
+    // Clear all queries cache on logout to prevent sharing data between users
+    queryClient.clear();
+    // Remove persisted TanStack cache and any guest recommendations
+    localStorage.removeItem('tanstack-query-cache');
+    localStorage.removeItem('guest_recommendations');
+    sessionStorage.clear();
+  }, [updateToken, queryClient]);
 
   // ─── The Magic Cache Bridge ──────────────────────
   useEffect(() => {
@@ -38,6 +50,11 @@ export function AuthProvider({ children }) {
         // Look for the wristband AND the profile in your browser's safe
         const token = localStorage.getItem('access_token');
         const cachedUser = localStorage.getItem('user');
+
+        if (!token && !cachedUser) {
+          // Guest user - do not clear auth (which deletes guest_recommendations)
+          return;
+        }
 
         if (!token || !cachedUser) throw new Error("No token or user found");
 
@@ -61,7 +78,7 @@ export function AuthProvider({ children }) {
   const googleLogin = useCallback(async (credentialResponse) => {
     try {
       // Send the Google token to our Python backend
-      const response = await fetch("http://127.0.0.1:8000/auth/google", {
+      const response = await fetch("/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: credentialResponse.credential }),
@@ -78,13 +95,21 @@ export function AuthProvider({ children }) {
       setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user));
 
+      // Clear all cache on login to prevent guest cache contamination
+      queryClient.clear();
+
+      // Also clear the persisted cache from localStorage
+      localStorage.removeItem('tanstack-query-cache');
+      // Ensure any guest recommendations are cleared on login
+      localStorage.removeItem('guest_recommendations');
+
       // Navigate to the home page
       window.location.href = "/";
     } catch (err) {
       console.error("Google Login Error:", err);
       setError("Failed to sign in with Google.");
     }
-  }, [updateToken]);
+  }, [updateToken, queryClient]);
 
   const logout = useCallback(() => {
     clearAuth();

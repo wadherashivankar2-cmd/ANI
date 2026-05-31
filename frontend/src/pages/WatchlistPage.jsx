@@ -1,44 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
 import AnimeCard from '../components/AnimeCard';
 import { useAuth } from '../context/AuthContext';
+import { useWatchlist } from '../hooks/useWatchlist';
 
 export default function WatchlistPage() {
-  const [watchlist, setWatchlist] = useState([]);
-  const [loading, setLoading] = useState(true);
-  
+  const queryClient = useQueryClient();
+  const { data: watchlist = [], isLoading: loading } = useWatchlist();
   const [activeTab, setActiveTab] = useState("to_watch");
-  
   const { user } = useAuth();
-
-  useEffect(() => {
-    const fetchWatchlist = async () => {
-      if (!user?.id) return;
-
-      try {
-        const token = localStorage.getItem('token'); 
-        const response = await fetch(`http://127.0.0.1:8000/watchlist/${user.id}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const savedAnime = Array.isArray(data) ? data : data.items || data.results || [];
-          setWatchlist(savedAnime);
-        }
-      } catch (error) {
-        console.error('🚨 Failed to connect to the backend:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchWatchlist();
-  }, [user]); 
 
   // 🚀 THE UPGRADE: Optimistic UI implementation
   const toggleStatus = async (item) => {
@@ -46,9 +18,9 @@ export default function WatchlistPage() {
     const previousStatus = item.status; // Save this just in case the server fails
     
     // 1. UPDATE THE UI INSTANTLY (Don't wait for the server!)
-    setWatchlist(prev => prev.map(a => 
-      a.anime_id === item.anime_id ? { ...a, status: newStatus } : a
-    ));
+    queryClient.setQueryData(['watchlist', user?.id], (prev) =>
+      (prev || []).map(a => a.anime_id === item.anime_id ? { ...a, status: newStatus } : a)
+    );
 
     // 2. SHOW THE TOAST INSTANTLY
     if (newStatus === "completed") {
@@ -59,9 +31,9 @@ export default function WatchlistPage() {
 
     // 3. TALK TO THE SERVER IN THE BACKGROUND
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('access_token');
       
-      const response = await fetch("http://127.0.0.1:8000/watchlist/add", {
+      const response = await fetch("/watchlist/add", {
         method: "POST",
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -80,15 +52,15 @@ export default function WatchlistPage() {
           throw new Error("Server rejected the update");
       }
       
-      // If the server says OK, we do nothing because the UI is already updated!
+      queryClient.invalidateQueries({ queryKey: ['watchlist', user?.id] });
 
     } catch (err) {
       console.error("Error updating status:", err);
       
       // 🚨 UHH OH! Server failed. Revert the UI back to how it was!
-      setWatchlist(prev => prev.map(a => 
-        a.anime_id === item.anime_id ? { ...a, status: previousStatus } : a
-      ));
+      queryClient.setQueryData(['watchlist', user?.id], (prev) =>
+        (prev || []).map(a => a.anime_id === item.anime_id ? { ...a, status: previousStatus } : a)
+      );
       toast.error("Network error. Reverted changes.", { id: `toast-${item.anime_id}` });
     }
   };

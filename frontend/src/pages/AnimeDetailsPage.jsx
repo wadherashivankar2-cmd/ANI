@@ -1,47 +1,26 @@
-import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
 import AnimeHeader from "../components/AnimeHeader";
 import AnimeInfo from "../components/AnimeInfo";
 import { getAnimeDetails } from "../services/animeService";
 import { useAuth } from "../context/AuthContext";
+import { useWatchlist } from "../hooks/useWatchlist";
 
 export default function AnimeDetailsPage() {
     const { id } = useParams();
+    const queryClient = useQueryClient();
     const { user } = useAuth(); 
+    const { data: watchlist = [] } = useWatchlist();
     
-    // 🚨 REMOVED: isProcessing state is completely gone!
-    const [isInVault, setIsInVault] = useState(false);
+    const isInVault = watchlist.some(item => item.anime_id === parseInt(id));
 
     const { data: anime, isLoading, error } = useQuery({
         queryKey: ["anime-details", id],
         queryFn: () => getAnimeDetails(id),
         staleTime: 1000 * 60 * 60
     });
-
-    useEffect(() => {
-        const checkVault = async () => {
-            if (!user?.id || !id) return;
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`http://127.0.0.1:8000/watchlist/${user.id}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    const savedAnime = Array.isArray(data) ? data : data.items || data.results || [];
-                    const savedItem = savedAnime.find(item => item.anime_id === parseInt(id));
-                    setIsInVault(!!savedItem);
-                }
-            } catch (err) {
-                console.error("Failed to check vault status:", err);
-            }
-        };
-        checkVault();
-    }, [user, id]);
 
     // 🚀 THE UPGRADE: Optimistic UI implementation
     const handleToggleWatchlist = async () => {
@@ -54,22 +33,31 @@ export default function AnimeDetailsPage() {
         const newState = !isInVault;     // Determine the new state
         
         // 1. UPDATE UI INSTANTLY (Don't wait!)
-        setIsInVault(newState);
-
-        // 2. SHOW TOAST INSTANTLY
         if (newState) {
+            queryClient.setQueryData(['watchlist', user?.id], (prev) => [
+                ...(prev || []),
+                {
+                    anime_id: parseInt(id),
+                    title: anime.title,
+                    image_url: anime.image_url,
+                    status: "to_watch"
+                }
+            ]);
             toast.success("Added to Vault!", { icon: '✨', id: `toast-add-${id}` });
         } else {
+            queryClient.setQueryData(['watchlist', user?.id], (prev) =>
+                (prev || []).filter(item => item.anime_id !== parseInt(id))
+            );
             toast.success("Removed from Vault!", { icon: '🗑️', id: `toast-remove-${id}` });
         }
 
         // 3. TALK TO SERVER IN THE BACKGROUND
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('access_token');
 
             if (previousState) {
                 // If it WAS true, we are DELETING it
-                const response = await fetch(`http://127.0.0.1:8000/watchlist/${user.id}/${id}`, {
+                const response = await fetch(`/watchlist/${user.id}/${id}`, {
                     method: "DELETE",
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -79,7 +67,7 @@ export default function AnimeDetailsPage() {
                 }
             } else {
                 // If it WAS false, we are ADDING it
-                const response = await fetch("http://127.0.0.1:8000/watchlist/add", {
+                const response = await fetch("/watchlist/add", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -98,10 +86,25 @@ export default function AnimeDetailsPage() {
                     throw new Error("Failed to add to server");
                 }
             }
+            queryClient.invalidateQueries({ queryKey: ['watchlist', user?.id] });
         } catch (err) {
             console.error("Error updating status:", err);
-            // 🚨 REVERT: If the server request failed, revert the button!
-            setIsInVault(previousState);
+            // 🚨 REVERT: If the server request failed, revert
+            if (previousState) {
+                queryClient.setQueryData(['watchlist', user?.id], (prev) => [
+                    ...(prev || []),
+                    {
+                        anime_id: parseInt(id),
+                        title: anime.title,
+                        image_url: anime.image_url,
+                        status: "to_watch"
+                    }
+                ]);
+            } else {
+                queryClient.setQueryData(['watchlist', user?.id], (prev) =>
+                    (prev || []).filter(item => item.anime_id !== parseInt(id))
+                );
+            }
             toast.error("Network error. Reverted changes.", { id: `toast-error-${id}` });
         }
     };

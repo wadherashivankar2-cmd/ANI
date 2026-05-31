@@ -62,13 +62,17 @@ def verify_access_token(token: str) -> Optional[dict]:
         Decoded payload dict if valid, None otherwise
     """
     try:
+        print(f"DEBUG: Decoding token = {token[:20]}...")
+        print(f"DEBUG: Secret Key used = {settings.JWT_SECRET_KEY[:10]}...")
         payload = jwt.decode(
             token,
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
         )
+        print(f"DEBUG: Token payload decoded successfully = {payload}")
         return payload
-    except JWTError:
+    except JWTError as e:
+        print(f"DEBUG: JWT decoding failed. Error: {e}")
         return None
 
 
