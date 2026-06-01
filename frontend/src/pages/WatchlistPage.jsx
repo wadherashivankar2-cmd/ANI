@@ -33,7 +33,7 @@ export default function WatchlistPage() {
     try {
       const token = localStorage.getItem('access_token');
       
-      const response = await fetch("/watchlist/add", {
+      const response = await fetch("/api/watchlist/add", {
         method: "POST",
         headers: {
           'Authorization': `Bearer ${token}`,

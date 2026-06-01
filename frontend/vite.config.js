@@ -17,14 +17,14 @@ export default defineConfig({
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
-      '/watchlist': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
       '/recommend/': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
     },
+  },
+  // Handle client-side routing for SPA
+  preview: {
+    port: 4173,
   },
 });

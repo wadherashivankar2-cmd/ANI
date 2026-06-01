@@ -40,6 +40,7 @@ export function AuthProvider({ children }) {
     // Remove persisted TanStack cache and any guest recommendations
     localStorage.removeItem('tanstack-query-cache');
     localStorage.removeItem('guest_recommendations');
+    localStorage.removeItem('guest_recommendations_timestamp');
     sessionStorage.clear();
   }, [updateToken, queryClient]);
 
@@ -102,6 +103,7 @@ export function AuthProvider({ children }) {
       localStorage.removeItem('tanstack-query-cache');
       // Ensure any guest recommendations are cleared on login
       localStorage.removeItem('guest_recommendations');
+      localStorage.removeItem('guest_recommendations_timestamp');
 
       // Navigate to the home page
       window.location.href = "/";

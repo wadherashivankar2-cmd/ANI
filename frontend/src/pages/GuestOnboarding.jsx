@@ -73,6 +73,7 @@ export default function GuestOnboarding() {
 
           // Clear guest cache & localStorage recommendations/anime on fallback as well
           localStorage.removeItem('guest_recommendations');
+          localStorage.removeItem('guest_recommendations_timestamp');
           localStorage.removeItem('guest_selected_anime');
           queryClient.clear();
 
@@ -87,6 +88,7 @@ export default function GuestOnboarding() {
     } else {
       // For guests, clear existing recommendations/selected anime cache
       localStorage.removeItem('guest_recommendations');
+      localStorage.removeItem('guest_recommendations_timestamp');
       localStorage.removeItem('guest_selected_anime');
       
       // Invalidate guest TanStack Query caches so fresh fetches are triggered

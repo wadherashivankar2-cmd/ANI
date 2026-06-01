@@ -181,6 +181,7 @@ export default function GuestAnimeSelection() {
 
       // Store recommendations in localStorage for dashboard
       localStorage.setItem('guest_recommendations', JSON.stringify(mergedRecommendations));
+      localStorage.setItem('guest_recommendations_timestamp', Date.now().toString());
       localStorage.setItem('guest_selected_anime', JSON.stringify(selectedAnime));
 
       // Navigate to main dashboard

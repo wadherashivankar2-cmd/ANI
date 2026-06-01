@@ -87,14 +87,14 @@ export default function SearchPage() {
     }
   };
 
-  const handleSearch = async (newPage = 1) => {
-    if (!query.trim()) return;
+  const handleSearch = async (newPage = 1, searchQuery = query) => {
+    if (!searchQuery.trim()) return;
 
     try {
       setLoading(true);
       setHasSearched(true);
 
-      const data = await fullSearch(query, newPage, LIMIT);
+      const data = await fullSearch(searchQuery, newPage, LIMIT);
       const finalResults = Array.isArray(data) ? data : data.results || [];
       const finalTotal = data.total || finalResults.length;
       const finalPage = data.page || newPage;
@@ -196,7 +196,6 @@ export default function SearchPage() {
             currentPage={page}
             totalPages={totalPages}
             onPageChange={handleSearch}
-            hideWatchlistButton={true}
           />
         </div>
       )}

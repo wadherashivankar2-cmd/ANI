@@ -37,10 +37,7 @@ export default function RecommendationsPage() {
         }
     };
 
-    const handleAddToWatchlist = (anime) => {
-        // TODO: Implement add to watchlist
-        console.log('Add to watchlist:', anime.title);
-    };
+
 
     return (
         <div className="max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 min-h-screen text-gray-100 relative z-10 animate-fade-in">
@@ -72,7 +69,7 @@ export default function RecommendationsPage() {
                 <AnimeGrid
                     animes={recommendations}
                     isLoading={isLoading}
-                    onAddToWatchlist={handleAddToWatchlist}
+
                     promptLogin={promptLogin}
                     isAuthenticated={isAuthenticated}
                     onAnimeClick={handleAnimeClick}
