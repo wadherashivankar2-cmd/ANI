@@ -13,9 +13,16 @@ const getRandomItems = (arr, count = 2) => {
 
 export function useRecommendations() {
     const { user, isAuthenticated } = useAuth();
+    
+    // For guest users, read preferences synchronously from localStorage to ensure query is enabled immediately on mount.
+    const guestGenres = !isAuthenticated ? JSON.parse(localStorage.getItem('guest_genres') || '[]') : [];
+    const guestAnimes = !isAuthenticated ? JSON.parse(localStorage.getItem('guest_selected_anime') || '[]') : [];
+
     const { data: preferences, isLoading: loadingPreferences } = useColdStartPreferences();
-    const genres = preferences?.genres || [];
-    const userAnimes = preferences?.animes || [];
+    
+    const genres = isAuthenticated ? (preferences?.genres || []) : guestGenres;
+    const userAnimes = isAuthenticated ? (preferences?.animes || []) : guestAnimes;
+    
     const { data: forgedList } = useForgedList(genres);
 
     // Query for latest watchlist (authenticated users only)
@@ -24,7 +31,7 @@ export function useRecommendations() {
         queryFn: async () => {
             if (!user?.id) return [];
             try {
-                const res = await api.get(`/watchlist/${user.id}/latest`);
+                const res = await api.get(`/api/watchlist/${user.id}/latest`);
                 return res.data || [];
             } catch (err) {
                 console.error("Failed to load latest watchlist", err);
@@ -46,21 +53,6 @@ export function useRecommendations() {
     } = useQuery({
         queryKey: ['recommendations', user?.id, genresKey, userAnimesKey, watchlistKey],
         queryFn: async () => {
-            // Check for cached guest recommendations in localStorage if guest
-            if (!isAuthenticated) {
-                const cachedRecs = localStorage.getItem('guest_recommendations');
-                if (cachedRecs) {
-                    try {
-                        const parsed = JSON.parse(cachedRecs);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            return parsed;
-                        }
-                    } catch (e) {
-                        console.error('Failed to parse guest_recommendations', e);
-                    }
-                }
-            }
-
             // Select seed animes based on watchlist availability or preferences fallback
             let seedAnimes = [];
             if (isAuthenticated && latestWatchlist && latestWatchlist.length >= 2) {
@@ -116,12 +108,14 @@ export function useRecommendations() {
             // Cache in localStorage if guest user
             if (!isAuthenticated && allRecs.length > 0) {
                 localStorage.setItem('guest_recommendations', JSON.stringify(allRecs));
+                localStorage.setItem('guest_recommendations_timestamp', Date.now().toString());
             }
 
             return allRecs;
         },
-        staleTime: 24 * 60 * 60 * 1000, // 1 day
+        staleTime: 24*60*60* 1000, // 6 seconds for testing (change back to 24*60*60*1000 / 1 day as needed)
         refetchOnWindowFocus: false,
+        refetchOnMount: true, // Crucial: forces refetch on page refresh if the data is stale
         enabled: isAuthenticated
             ? !loadingLatestWatchlist && (latestWatchlist.length >= 2 || (genres.length > 0 && (userAnimes.length > 0 || forgedList?.length > 0)))
             : (genres.length > 0 && (userAnimes.length > 0 || forgedList?.length > 0)),
@@ -142,8 +136,19 @@ export function useRecommendations() {
             return undefined;
         },
         initialDataUpdatedAt: () => {
-            if (!isAuthenticated && localStorage.getItem('guest_recommendations')) {
-                return Date.now();
+            if (!isAuthenticated) {
+                const cachedRecs = localStorage.getItem('guest_recommendations');
+                if (cachedRecs) {
+                    try {
+                        const parsed = JSON.parse(cachedRecs);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            const timestamp = localStorage.getItem('guest_recommendations_timestamp');
+                            return timestamp ? parseInt(timestamp, 10) : 0;
+                        }
+                    } catch (e) {
+                        console.error('Failed to parse guest_recommendations in initialDataUpdatedAt', e);
+                    }
+                }
             }
             return undefined;
         },
@@ -151,7 +156,7 @@ export function useRecommendations() {
 
     return {
         recommendations,
-        isLoading: loadingRecommendations || loadingPreferences,
+        isLoading: isAuthenticated ? (loadingRecommendations || loadingPreferences) : loadingRecommendations,
         refetch: refetchRecommendations,
     };
 }

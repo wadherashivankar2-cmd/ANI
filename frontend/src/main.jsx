@@ -25,10 +25,10 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 24*60*60 * 1000, // 1 day - data is fresh for 1 day
-      gcTime: 7 * 24 * 60 * 60 * 1000, // 7 days - cache stays in memory for 7 days
+      gcTime: 24 * 60 * 60 * 1000, // 1 day - cache stays in memory for 1 day
       retry: 1,
       refetchOnWindowFocus: false,
-      refetchOnMount: false, // Only refetch when data is stale
+      refetchOnMount: true, // true means: only refetch when data is stale (false means NEVER refetch on mount)
       refetchOnReconnect: false,
     },
   },
@@ -44,7 +44,7 @@ const localStoragePersister = createSyncStoragePersister({
 persistQueryClient({
   queryClient,
   persister: localStoragePersister,
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  maxAge: 24 * 60 * 60 * 1000, // 7 days
 });
 
 // -----------------------------------

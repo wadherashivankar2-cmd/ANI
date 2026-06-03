@@ -13,7 +13,7 @@ export const useWatchlist = () => {
     queryKey: ['watchlist', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const response = await api.get(`/watchlist/${user.id}`);
+      const response = await api.get(`/api/watchlist/${user.id}`);
       const data = response.data;
       return Array.isArray(data) ? data : data.items || data.results || [];
     },

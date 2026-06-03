@@ -1,6 +1,7 @@
 import { useState } from 'react';
-
-// Safe image fallback component to handle missing or broken anime poster images gracefully
+import { useAuth } from '../context/AuthContext';
+import { useWatchlist } from '../hooks/useWatchlist';
+import { useWatchlistMutation } from '../hooks/useWatchlistMutation';
 function SafeAnimeImage({ src, title }) {
     const [error, setError] = useState(false);
 
@@ -35,9 +36,38 @@ export default function AnimePosterCard({
     renderActionButton,
     hideWatchlistButton = false
 }) {
+    const { user } = useAuth();
+    const { data: watchlist = [] } = useWatchlist();
+    const { addMutation, removeMutation } = useWatchlistMutation();
+    const token = localStorage.getItem('access_token');
+    
+    const animeId = parseInt(anime.uid || anime.id);
+    const isInVault = watchlist.some(item => item.anime_id === animeId);
+
     const handleClick = () => {
         if (onClick) {
             onClick(anime);
+        }
+    };
+
+    const handleToggleWatchlist = (e) => {
+        e.stopPropagation();
+        
+        // If a custom handler is passed, prefer it (for backward compatibility if any)
+        if (onAddToWatchlist) {
+            onAddToWatchlist(anime);
+            return;
+        }
+
+        if (!user) {
+            if (promptLogin) promptLogin(`add "${anime.title}" to your permanent Anime Vault`);
+            return;
+        }
+
+        if (isInVault) {
+            removeMutation.mutate({ userId: user.id, animeId, token });
+        } else {
+            addMutation.mutate({ userId: user.id, anime, token });
         }
     };
 
@@ -63,33 +93,21 @@ export default function AnimePosterCard({
                     )}
 
                     {!hideWatchlistButton && (
-                        isAuthenticated ? (
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onAddToWatchlist && onAddToWatchlist(anime);
-                                }}
-                                className="absolute top-3 left-3 bg-black/70 backdrop-blur-sm p-2 rounded-full hover:bg-cyan-600 transition-colors z-10"
-                                title="Add to Watchlist"
-                            >
+                        <button
+                            onClick={handleToggleWatchlist}
+                            className={`absolute top-3 left-3 bg-black/70 backdrop-blur-sm p-2 rounded-full transition-colors z-10 ${isInVault ? 'hover:bg-red-600' : 'hover:bg-cyan-600'}`}
+                            title={isInVault ? "Remove from Watchlist" : "Add to Watchlist"}
+                        >
+                            {isInVault ? (
+                                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
+                                </svg>
+                            ) : (
                                 <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                                 </svg>
-                            </button>
-                        ) : (
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    promptLogin && promptLogin(`add "${anime.title}" to your permanent Anime Vault`);
-                                }}
-                                className="absolute top-3 left-3 bg-black/70 backdrop-blur-sm p-2 rounded-full hover:bg-cyan-600 transition-colors z-10"
-                                title="Add to Watchlist"
-                            >
-                                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                                </svg>
-                            </button>
-                        )
+                            )}
+                        </button>
                     )}
 
                     {/* Custom overlay injected from parents */}

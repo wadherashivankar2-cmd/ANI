@@ -9,8 +9,9 @@ export function useTrending() {
         queryKey: ['publicTrending'],
         queryFn: async () => {
             const res = await api.get('/api/v1/public/trending');
+            console.log(res.data);
             return res.data;
         },
-        staleTime: 24 * 60 * 60 * 1000, // 1 day
+        staleTime:24*60*60*1000, // 1 day
     });
 }

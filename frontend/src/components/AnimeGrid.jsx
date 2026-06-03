@@ -31,7 +31,7 @@ export default function AnimeGrid({
 
     if (isLoading) {
         return (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 w-full max-w-[100vw] overflow-hidden">
                 {[...Array(8)].map((_, i) => (
                     <div key={i} className="bg-[#111827]/80 border border-gray-700 rounded-2xl overflow-hidden animate-fade-in">
                         <div className="aspect-[3/4] bg-gray-800 animate-pulse"></div>
@@ -86,8 +86,8 @@ export default function AnimeGrid({
     };
 
     return (
-        <div className="flex flex-col gap-8 w-full animate-fade-in">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="flex flex-col gap-6 w-full max-w-[100vw] overflow-hidden animate-fade-in">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 w-full">
                 {displayedAnimes.map((anime) => (
                     <AnimePosterCard
                         key={anime.uid || anime.id}

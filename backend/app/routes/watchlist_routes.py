@@ -6,7 +6,7 @@ from app.database.connection import SessionLocal
 from app.models.watchlist import Watchlist
 from app.schemas.watchlist_schema import WatchlistCreate, WatchlistResponse
 
-router = APIRouter(prefix="/watchlist", tags=["Watchlist"])
+router = APIRouter(prefix="/api/watchlist", tags=["Watchlist"])
 
 def get_db():
     db = SessionLocal()

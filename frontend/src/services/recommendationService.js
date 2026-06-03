@@ -21,6 +21,7 @@ export const getRecommendations = async (animeUid, limit = 20) => {
         top_k: limit,
       },
     });
+    console.log(response.data);
 
     // Return the results array from the response
     return response.data.results || [];
