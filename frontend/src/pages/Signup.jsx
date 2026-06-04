@@ -6,14 +6,14 @@ import { useAuth } from '../context/AuthContext';
 
 export default function Signup() {
   const { updateToken, setUser } = useAuth();
-  const [username, setUsername] = useState(''); // NEW: Added username state
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // 🏃‍♂️ Handle bypassing authentication to onboarding pages
+  // Handle bypassing authentication to onboarding pages
   const handleGuestEntry = () => {
     navigate('/guest/onboarding');
   };
@@ -24,8 +24,10 @@ export default function Signup() {
     setIsLoading(true);
     setError('');
 
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
     try {
-      const response = await fetch('/auth/signup', {
+      const response = await fetch(`${backendUrl}/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -41,7 +43,8 @@ export default function Signup() {
           if (typeof data.detail === 'string') {
             errorMessage = data.detail;
           } else if (Array.isArray(data.detail)) {
-            errorMessage = data.detail.msg;
+            // Safely extract the inner message from Pydantic's error list array
+            errorMessage = data.detail?.msg || JSON.stringify(data.detail);
           } else {
             errorMessage = JSON.stringify(data.detail);
           }
@@ -52,7 +55,7 @@ export default function Signup() {
       console.log('Account Created! Automatically logging in...');
 
       // Automatically log in after signup
-      const loginResponse = await fetch('/auth/login', {
+      const loginResponse = await fetch(`${backendUrl}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -86,8 +89,10 @@ export default function Signup() {
     setIsLoading(true);
     setError('');
 
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
     try {
-      const response = await fetch('/auth/google', {
+      const response = await fetch(`${backendUrl}/auth/google`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -182,7 +187,6 @@ export default function Signup() {
           Already a member? <Link to="/login" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">Log in here!</Link>
         </p>
 
-        {/* 🟢 EXPLORE AS GUEST BUTTON ELEMENT */}
         <div>
           <button
             type="button"
@@ -196,19 +200,3 @@ export default function Signup() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

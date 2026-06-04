@@ -26,6 +26,8 @@ import GuestOnboarding from './pages/GuestOnboarding.jsx';
 
 import GuestAnimeSelection from './pages/GuestAnimeSelection.jsx';
 import Navbar from './components/Navbar';
+import AboutUs from './pages/AboutUs.jsx';
+import Footer from './components/Footer.jsx';
 
 function App() {
   // Your real Google Client ID is securely in place:
@@ -84,6 +86,9 @@ function App() {
             {/* 🚨 NEW: THE VAULT DOOR */}
             <Route path="/watchlist" element={<WatchlistPage />} />
 
+            {/* About Page */}
+            <Route path="/about" element={<AboutUs />} />
+
             {/* 🟢 GUEST ONBOARDING & COLD-DASHBOARD LANES */}
             <Route path="/guest/onboarding" element={<GuestOnboarding />} />
             <Route path="/guest/dashboard" element={<Dashboard />} />
@@ -96,6 +101,7 @@ function App() {
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </div>
+        <Footer />
       </div>
     </GoogleOAuthProvider>
   );
