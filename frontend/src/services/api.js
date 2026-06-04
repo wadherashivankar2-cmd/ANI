@@ -14,7 +14,7 @@ import axios from 'axios';
 
 // Base URL for the FastAPI backend
 // In development, Vite proxies /api to localhost:8000
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
