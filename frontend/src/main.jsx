@@ -50,12 +50,15 @@ persistQueryClient({
 // -----------------------------------
 // ROOT RENDER
 // -----------------------------------
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+console.log("🔍 [main.jsx] Loaded Google Client ID from environment:", googleClientId);
+
 ReactDOM.createRoot(
   document.getElementById('root')
 ).render(
   <React.StrictMode>
     {/* 🚨 NEW: Wrap the app with your exact Client ID */}
-    <GoogleOAuthProvider clientId="701571050073-f4671d78opqg9iuu920m416rdm6mria8.apps.googleusercontent.com">
+    <GoogleOAuthProvider clientId={googleClientId}>
       
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>

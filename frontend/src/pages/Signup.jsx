@@ -115,14 +115,16 @@ export default function Signup() {
       navigate('/guest/onboarding');
 
     } catch (err) {
+      console.error("🚨 [Signup.jsx] Google Authentication API failed:", err);
       setError(err.message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleGoogleError = () => {
-    setError("Failed to sign up with Google.");
+  const handleGoogleError = (err) => {
+    console.error("🚨 [Signup.jsx] Google Signup onError callback triggered:", err);
+    setError("Failed to sign up with Google. Check console logs.");
   };
 
   return (

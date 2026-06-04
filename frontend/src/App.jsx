@@ -30,8 +30,9 @@ import AboutUs from './pages/AboutUs.jsx';
 import Footer from './components/Footer.jsx';
 
 function App() {
-  // Your real Google Client ID is securely in place:
-  const googleClientId = "701571050073-os7f1m7at5e3igssmcu53trpfckmf95p.apps.googleusercontent.com";
+  // Your real Google Client ID is securely in place from environment variables:
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  console.log("🔍 [App.jsx] Loaded Google Client ID from environment:", googleClientId);
   const location = useLocation();
 
   // Hide the navigation bar on landing / onboarding / auth routes
