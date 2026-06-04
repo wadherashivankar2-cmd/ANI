@@ -23,7 +23,6 @@ export default function GoogleButton({ onSuccess, onError }) {
   useEffect(() => {
     // Skip if Google SDK isn't loaded or no client ID
     if (!window.google || !clientId) return;
-
     try {
       window.google.accounts.id.initialize({
         client_id: clientId,

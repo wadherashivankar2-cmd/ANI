@@ -78,11 +78,15 @@ export function AuthProvider({ children }) {
   // 🚨 NEW: The Google Login Function
   const googleLogin = useCallback(async (credentialResponse) => {
     try {
+      const token = typeof credentialResponse === 'string' 
+        ? credentialResponse 
+        : (credentialResponse?.credential || credentialResponse);
+
       // Send the Google token to our Python backend
       const response = await fetch("/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: credentialResponse.credential }),
+        body: JSON.stringify({ token }),
       });
 
       if (!response.ok) {

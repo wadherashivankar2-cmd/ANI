@@ -75,13 +75,17 @@ export default function Login() {
       navigate('/dashboard');
 
     } catch (err) {
+      console.error("🚨 [Login.jsx] Google Authentication API failed:", err);
       setError(err.message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleGoogleError = () => setError("Failed to sign in with Google.");
+  const handleGoogleError = (err) => {
+    console.error("🚨 [Login.jsx] Google Login onError callback triggered:", err);
+    setError("Failed to sign in with Google. Check console logs.");
+  };
 
   return (
     <div className="w-full max-w-md bg-black/80 sm:bg-black/60 sm:backdrop-blur-lg rounded-3xl p-6 sm:p-8 border border-cyan-500/30 shadow-[0_0_50px_-12px_rgba(6,182,212,0.4)] text-gray-100 relative z-10 touch-manipulation">
