@@ -3,7 +3,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database.models import RefreshToken, User
-from app.auth.jwt_handler import create_access_token, create_refresh_token, hash_refresh_token
+from app.auth.jwt_handler import create_access_token, create_refresh_token, verify_refresh_token, hash_refresh_token
 from app.auth.password import hash_password, verify_password
 from app.auth.google_oauth import verify_google_token
 from app.schemas.user_schemas import UserCreate, UserLogin
@@ -11,7 +11,13 @@ from app.schemas.user_schemas import UserCreate, UserLogin
 def create_user_tokens(user: User, db: Session):
     """Generates the dual tokens and saves the refresh token to the database."""
     access_token = create_access_token(data={"sub": str(user.id)})
-    raw_refresh, expires_at = create_refresh_token()
+    raw_refresh = create_refresh_token(data={"sub": str(user.id)})
+    
+    # Extract expiration from the JWT refresh token
+    payload = verify_refresh_token(raw_refresh)
+    if not payload:
+        raise HTTPException(status_code=500, detail="Token generation error")
+    expires_at = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
     
     db_token = RefreshToken(
         user_id=user.id,
@@ -99,6 +105,11 @@ def process_refresh_token(db: Session, refresh_token: str) -> str:
     """Validates a refresh token and returns a new access token."""
     if not refresh_token:
         raise HTTPException(status_code=401, detail="Refresh token missing")
+
+    # Strictly validate JWT signature, type and expiration first
+    payload = verify_refresh_token(refresh_token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
 
     token_hash = hash_refresh_token(refresh_token)
     db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()

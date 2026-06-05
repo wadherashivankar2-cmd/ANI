@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import AnimeCard from '../components/AnimeCard';
 import { useAuth } from '../context/AuthContext';
 import { useWatchlist } from '../hooks/useWatchlist';
+import api from '../services/api';
+
 
 export default function WatchlistPage() {
   const queryClient = useQueryClient();
@@ -31,28 +33,16 @@ export default function WatchlistPage() {
 
     // 3. TALK TO THE SERVER IN THE BACKGROUND
     try {
-      const token = localStorage.getItem('access_token');
-      
-      const response = await fetch("/api/watchlist/add", {
-        method: "POST",
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          user_id: String(user.id),
-          anime_id: item.anime_id,
-          title: item.title,
-          image_url: item.image_url,
-          status: newStatus 
-        })
+      await api.post("/api/watchlist/add", {
+        user_id: String(user.id),
+        anime_id: item.anime_id,
+        title: item.title,
+        image_url: item.image_url,
+        status: newStatus 
       });
-
-      if (!response.ok) {
-          throw new Error("Server rejected the update");
-      }
       
       queryClient.invalidateQueries({ queryKey: ['watchlist', user?.id] });
+
 
     } catch (err) {
       console.error("Error updating status:", err);

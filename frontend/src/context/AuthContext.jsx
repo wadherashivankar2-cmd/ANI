@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { setAccessToken as setApiAccessToken } from '../services/api';
+import api, { setAccessToken as setApiAccessToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -19,13 +19,18 @@ export function AuthProvider({ children }) {
 
   const isAuthenticated = !!user && !!accessToken;
 
-  const updateToken = useCallback((token) => {
+  const updateToken = useCallback((token, refreshToken = null) => {
     _setAccessToken(token);
     setApiAccessToken(token);
     if (token) {
       localStorage.setItem('access_token', token);
     } else {
       localStorage.removeItem('access_token');
+    }
+    if (refreshToken) {
+      localStorage.setItem('refresh_token', refreshToken);
+    } else if (token === null) {
+      localStorage.removeItem('refresh_token');
     }
   }, []);
 
@@ -82,21 +87,12 @@ export function AuthProvider({ children }) {
         ? credentialResponse 
         : (credentialResponse?.credential || credentialResponse);
 
-      // Send the Google token to our Python backend
-      const response = await fetch("/auth/google", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to authenticate with backend");
-      }
-
-      const data = await response.json();
+      // Send the Google token using the Axios api client
+      const response = await api.post("/auth/google", { token });
+      const data = response.data;
 
       // Save the token and user using your exact cache bridge setup
-      updateToken(data.access_token);
+      updateToken(data.access_token, data.refresh_token);
       setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user));
 
@@ -117,12 +113,39 @@ export function AuthProvider({ children }) {
     }
   }, [updateToken, queryClient]);
 
+  // 🚨 NEW: The Guest Login Function
+  const guestLogin = useCallback(async () => {
+    try {
+      // Clear TanStack Query caches and other user session stuff to prevent contamination
+      queryClient.clear();
+      localStorage.removeItem('tanstack-query-cache');
+      localStorage.removeItem('guest_recommendations');
+      localStorage.removeItem('guest_recommendations_timestamp');
+      localStorage.removeItem('guest_selected_anime');
+
+      const response = await api.post('/auth/guest');
+      const data = response.data;
+      
+      const guestUser = { username: 'Guest', is_guest: true };
+      
+      updateToken(data.access_token);
+      setUser(guestUser);
+      localStorage.setItem('user', JSON.stringify(guestUser));
+
+      return true;
+    } catch (err) {
+      console.error("Guest login error:", err);
+      setError("Failed to start guest session.");
+      return false;
+    }
+  }, [updateToken, queryClient]);
+
   const logout = useCallback(() => {
     clearAuth();
     window.location.href = '/login';
   }, [clearAuth]);
 
-  // 🚨 ADDED: Exposing googleLogin and setUser to the rest of the app
+  // 🚨 ADDED: Exposing googleLogin, guestLogin and setUser to the rest of the app
   const value = {
     user,
     setUser,
@@ -133,7 +156,8 @@ export function AuthProvider({ children }) {
     error,
     setError,
     logout,
-    googleLogin
+    googleLogin,
+    guestLogin
   };
 
   return (
@@ -142,3 +166,4 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
+

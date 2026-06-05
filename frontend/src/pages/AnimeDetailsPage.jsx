@@ -8,6 +8,8 @@ import Skeleton from "../components/Skeleton";
 import { getAnimeDetails } from "../services/animeService";
 import { useAuth } from "../context/AuthContext";
 import { useWatchlist } from "../hooks/useWatchlist";
+import api from "../services/api";
+
 
 export default function AnimeDetailsPage() {
     const { id } = useParams();
@@ -54,38 +56,18 @@ export default function AnimeDetailsPage() {
 
         // 3. TALK TO SERVER IN THE BACKGROUND
         try {
-            const token = localStorage.getItem('access_token');
-
             if (previousState) {
                 // If it WAS true, we are DELETING it
-                const response = await fetch(`/api/watchlist/${user.id}/${id}`, {
-                    method: "DELETE",
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                if (!response.ok) {
-                    throw new Error("Failed to remove from server");
-                }
+                await api.delete(`/api/watchlist/${user.id}/${id}`);
             } else {
                 // If it WAS false, we are ADDING it
-                const response = await fetch("/api/watchlist/add", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        user_id: String(user.id),
-                        anime_id: parseInt(id), 
-                        title: anime.title,
-                        image_url: anime.image_url,
-                        status: "to_watch"
-                    }),
+                await api.post("/api/watchlist/add", {
+                    user_id: String(user.id),
+                    anime_id: parseInt(id), 
+                    title: anime.title,
+                    image_url: anime.image_url,
+                    status: "to_watch"
                 });
-
-                if (!response.ok) {
-                    throw new Error("Failed to add to server");
-                }
             }
             queryClient.invalidateQueries({ queryKey: ['watchlist', user?.id] });
         } catch (err) {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
-import { useAuth } from '../context/AuthContext'; // 🚨 ADDED IMPORT
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -10,12 +11,17 @@ export default function Login() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // 🚨 Grab our context functions!
-  const { updateToken, setUser } = useAuth();
+  // Grab our context functions!
+  const { updateToken, setUser, guestLogin } = useAuth();
 
-  // 🏃‍♂️ Handle bypassing authentication to onboarding pages
-  const handleGuestEntry = () => {
-    navigate('/guest/onboarding');
+  // Handle bypassing authentication to onboarding pages
+  const handleGuestEntry = async () => {
+    setIsLoading(true);
+    const success = await guestLogin();
+    setIsLoading(false);
+    if (success) {
+      navigate('/guest/onboarding');
+    }
   };
 
   const handleLogin = async (e) => {
@@ -24,27 +30,18 @@ export default function Login() {
     setError('');
 
     try {
-      const response = await fetch('/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email, password }),
-      });
+      const response = await api.post('/auth/login', { email, password });
+      const data = response.data;
 
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.detail || 'Incorrect email or password');
-
-      // 🚨 FIX: Update the global Context AND local storage instantly
-      updateToken(data.access_token);
+      // Update the global Context AND local storage instantly
+      updateToken(data.access_token, data.refresh_token);
       setUser(data.user);
-      localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
       navigate('/dashboard');
 
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.detail || err.message || 'Incorrect email or password');
     } finally {
       setIsLoading(false);
     }
@@ -55,28 +52,19 @@ export default function Login() {
     setError('');
 
     try {
-      const response = await fetch('/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ token: credentialResponse.credential }), // The Google ID card
-      });
+      const response = await api.post('/auth/google', { token: credentialResponse.credential });
+      const data = response.data;
 
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.detail || 'Google Auth failed');
-
-      // 🚨 FIX: Update the global Context AND local storage instantly
-      updateToken(data.access_token);
+      // Update the global Context AND local storage instantly
+      updateToken(data.access_token, data.refresh_token);
       setUser(data.user);
-      localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
       navigate('/dashboard');
 
     } catch (err) {
       console.error("🚨 [Login.jsx] Google Authentication API failed:", err);
-      setError(err.message);
+      setError(err.response?.data?.detail || err.message || 'Google Auth failed');
     } finally {
       setIsLoading(false);
     }

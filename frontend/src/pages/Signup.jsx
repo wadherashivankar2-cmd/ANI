@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import '../styles/theme.css';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 export default function Signup() {
-  const { updateToken, setUser } = useAuth();
+  const { updateToken, setUser, guestLogin } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,8 +15,13 @@ export default function Signup() {
   const navigate = useNavigate();
 
   // Handle bypassing authentication to onboarding pages
-  const handleGuestEntry = () => {
-    navigate('/guest/onboarding');
+  const handleGuestEntry = async () => {
+    setIsLoading(true);
+    const success = await guestLogin();
+    setIsLoading(false);
+    if (success) {
+      navigate('/guest/onboarding');
+    }
   };
 
   // 1. Standard Email/Password Signup
@@ -24,61 +30,25 @@ export default function Signup() {
     setIsLoading(true);
     setError('');
 
-    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-
     try {
-      const response = await fetch(`${backendUrl}/auth/signup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ username, email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        // FASTAPI ERROR UNPACKER:
-        let errorMessage = 'Failed to create account.';
-        if (data.detail) {
-          if (typeof data.detail === 'string') {
-            errorMessage = data.detail;
-          } else if (Array.isArray(data.detail)) {
-            // Safely extract the inner message from Pydantic's error list array
-            errorMessage = data.detail?.msg || JSON.stringify(data.detail);
-          } else {
-            errorMessage = JSON.stringify(data.detail);
-          }
-        }
-        throw new Error(errorMessage);
-      }
+      const response = await api.post('/auth/signup', { username, email, password });
+      const data = response.data;
 
       console.log('Account Created! Automatically logging in...');
 
       // Automatically log in after signup
-      const loginResponse = await fetch(`${backendUrl}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email, password }),
-      });
-
-      const loginData = await loginResponse.json();
-
-      if (!loginResponse.ok) {
-        throw new Error(loginData.detail || 'Auto-login failed');
-      }
-
-      localStorage.setItem('access_token', loginData.access_token);
-      localStorage.setItem('user', JSON.stringify(loginData.user));
+      const loginResponse = await api.post('/auth/login', { email, password });
+      const loginData = loginResponse.data;
 
       // Update auth context
-      updateToken(loginData.access_token);
+      updateToken(loginData.access_token, loginData.refresh_token);
       setUser(loginData.user);
+      localStorage.setItem('user', JSON.stringify(loginData.user));
 
       navigate('/guest/onboarding');
 
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.detail || err.message || 'Failed to create account.');
     } finally {
       setIsLoading(false);
     }
@@ -89,34 +59,20 @@ export default function Signup() {
     setIsLoading(true);
     setError('');
 
-    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-
     try {
-      const response = await fetch(`${backendUrl}/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ token: credentialResponse.credential }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Google Authentication failed');
-      }
-
-      localStorage.setItem('access_token', data.access_token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      const response = await api.post('/auth/google', { token: credentialResponse.credential });
+      const data = response.data;
 
       // Update auth context
-      updateToken(data.access_token);
+      updateToken(data.access_token, data.refresh_token);
       setUser(data.user);
+      localStorage.setItem('user', JSON.stringify(data.user));
 
       navigate('/guest/onboarding');
 
     } catch (err) {
       console.error("🚨 [Signup.jsx] Google Authentication API failed:", err);
-      setError(err.message);
+      setError(err.response?.data?.detail || err.message || 'Google Authentication failed');
     } finally {
       setIsLoading(false);
     }

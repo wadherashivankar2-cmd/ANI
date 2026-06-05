@@ -1,23 +1,33 @@
 import os
 from typing import Optional
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi import APIRouter, Cookie, Depends, Response, status, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
-from app.database.models import User
+from app.database.models import User, RefreshToken
 from app.schemas.user_schemas import (
     UserCreate,
     UserLogin,
     UserResponse,
     TokenResponse,
     GoogleAuthRequest,
+    RefreshRequest,
     MessageResponse,
 )
 from app.dependencies import get_current_user, get_optional_user
 
 # ─── Import our new service ──────────────────
 from app.services import auth_service
+from app.auth.jwt_handler import (
+    create_access_token,
+    create_refresh_token,
+    verify_refresh_token,
+    hash_refresh_token,
+    create_guest_token
+)
+from app.auth.google_oauth import verify_google_token
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -41,6 +51,7 @@ def _complete_login(user: User, db: Session, response: Response) -> TokenRespons
     _set_refresh_cookie(response, raw_refresh)
     return TokenResponse(
         access_token=access_token,
+        refresh_token=raw_refresh,
         user=UserResponse.model_validate(user),
     )
 
@@ -60,11 +71,38 @@ async def google_auth(request: GoogleAuthRequest, response: Response, db: Sessio
     return _complete_login(user, db, response)
 
 @router.post("/refresh")
-def refresh(response: Response, db: Session = Depends(get_db), refresh_token: Optional[str] = Cookie(default=None)):
-    access_token = auth_service.process_refresh_token(db, refresh_token)
+def refresh(
+    response: Response,
+    request_data: Optional[RefreshRequest] = None,
+    refresh_token_cookie: Optional[str] = Cookie(default=None, alias="refresh_token"),
+    db: Session = Depends(get_db)
+):
+    token = None
+    if request_data and request_data.refresh_token:
+        token = request_data.refresh_token
+    elif refresh_token_cookie:
+        token = refresh_token_cookie
+
+    if not token:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=401, detail="Refresh token missing")
+
+    access_token = auth_service.process_refresh_token(db, token)
     return {"access_token": access_token, "token_type": "bearer"}
 
+@router.post("/guest")
+def guest_login():
+    """Endpoint to explore as guest, returning a 7-day token."""
+    payload = {"sub": "guest"}
+    token = create_guest_token(payload)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "is_guest": True
+    }
+
 @router.get("/me", response_model=UserResponse)
+
 def get_me(current_user: User = Depends(get_current_user)):
     return UserResponse.model_validate(current_user)
 

@@ -1,176 +1,170 @@
 import React from 'react';
 
-// Creator profiles data array - easy to maintain
-const creators = [
-  {
-    name: "Shivankar Wadhera",
-    role: "Lead Systems Architect",
-    github: "https://github.com/wadherashivankar2-cmd",
-    linkedin: "https://www.linkedin.com/in/shivankar-wadhera/", // standard profile URL format
-    bio: "Architects scalable real-time systems, builds robust auth mechanisms, and engineers backend API pipelines with military-grade precision.",
-    skills: ["Distributed Systems", "Database Optimization", "GraphQL & REST APIs", "OAuth Pipeline"],
-    accentClass: "from-cyan-400 to-blue-500",
-    borderHoverClass: "hover:border-cyan-500/40 hover:shadow-[0_0_30px_rgba(6,182,212,0.15)]",
-    glowClass: "bg-cyan-500/10",
-    avatarSvg: (
-      <svg className="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="cyan-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#22d3ee" />
-            <stop offset="100%" stopColor="#3b82f6" />
-          </linearGradient>
-          <radialGradient id="cyan-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="50" cy="50" r="45" fill="url(#cyan-glow)" />
-        <rect x="30" y="30" width="40" height="40" rx="8" fill="url(#cyan-grad)" transform="rotate(45 50 50)" />
-        <rect x="35" y="35" width="30" height="30" rx="6" stroke="#060814" strokeWidth="3" transform="rotate(45 50 50)" />
-        <circle cx="50" cy="50" r="6" fill="#fff" className="animate-pulse" />
-      </svg>
-    )
-  },
-  {
-    name: "Dhruv_G_123",
-    role: "Lead Interface Designer",
-    github: "https://github.com/dhruv9b",
-    linkedin: "https://www.linkedin.com/in/dhruv-g/", // standard profile URL format
-    bio: "Crafts state-of-the-art interactive systems, defines motion guidelines, and refines responsive glassmorphic interfaces.",
-    skills: ["UI/UX Engineering", "Tailwind Systems", "Micro-interactions", "Design Frameworks"],
-    accentClass: "from-emerald-400 to-cyan-400",
-    borderHoverClass: "hover:border-emerald-500/40 hover:shadow-[0_0_30px_rgba(16,185,129,0.15)]",
-    glowClass: "bg-emerald-500/10",
-    avatarSvg: (
-      <svg className="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="emerald-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#34d399" />
-            <stop offset="100%" stopColor="#22d3ee" />
-          </linearGradient>
-          <radialGradient id="emerald-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#34d399" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#34d399" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="50" cy="50" r="45" fill="url(#emerald-glow)" />
-        <circle cx="50" cy="50" r="22" fill="url(#emerald-grad)" />
-        <circle cx="50" cy="50" r="26" stroke="#060814" strokeWidth="3" />
-        <path d="M50 32 L65 58 L35 58 Z" fill="#fff" opacity="0.8" transform="rotate(180 50 49)" />
-      </svg>
-    )
-  }
-];
-
 export default function AboutUs() {
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-12 md:py-20 animate-fade-in relative z-10">
+    <div className="w-full min-h-[calc(100vh-120px)] bg-[#040612] text-gray-100 flex flex-col justify-center items-center py-16 px-4 md:px-8 relative overflow-hidden rounded-3xl border border-white/[0.04]">
+      {/* Background Grid and Glows */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(16,185,129,0.015)_1px,transparent_1px),linear-gradient(90deg,rgba(6,182,212,0.015)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
+      <div className="absolute top-1/6 left-1/4 -translate-x-1/2 w-[350px] h-[350px] bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-1/6 right-1/4 translate-x-1/2 w-[350px] h-[350px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none" />
 
-      {/* Background glow effects specific to this page */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] md:w-[600px] h-[350px] md:h-[600px] bg-gradient-to-tr from-emerald-500/5 to-cyan-500/5 rounded-full blur-[120px] pointer-events-none -z-10" />
-
-      {/* ─── BOLD GRADIENT HEADER ─── */}
-      <header className="text-center max-w-3xl mx-auto mb-16 md:mb-24">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/5 text-emerald-400 text-xs font-semibold tracking-wider uppercase mb-6 animate-pulse">
-          <span>🛡️</span> The Otaku Guild Core
+      {/* Main Command Center Container */}
+      <div className="w-full max-w-4xl relative z-10 space-y-8 animate-fade-in">
+        
+        {/* Top Command HUD Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-white/[0.08] pb-6 mb-4">
+          <div>
+            <h1 className="text-4xl font-black tracking-wider bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 bg-clip-text text-transparent uppercase">
+              ANIDOST SYSTEM PROFILE
+            </h1>
+            <p className="text-xs text-gray-500 font-mono tracking-widest mt-1">SECURE TERMINAL // INFORMATION DISCLOSURE</p>
+          </div>
+          <div className="flex items-center gap-4 mt-4 md:mt-0 bg-[#0b0f19]/40 border border-white/[0.06] rounded-xl px-4 py-2 text-[10px] font-mono text-gray-400">
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500 absolute" />
+              STATUS: NOMINAL
+            </span>
+            <span className="text-gray-600">|</span>
+            <span>NODE: v2.4.0-PROD</span>
+          </div>
         </div>
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6">
-          Tracking Anime. <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500">
-            Elevating the Experience.
-          </span>
-        </h1>
-        <p className="text-gray-400 text-base md:text-lg leading-relaxed font-light">
-          Anidost was forged to bridge the gap between hard data and visual satisfaction.
-          By combining deep analytics, intelligent recommendations, and sleek glassmorphic interfaces,
-          we give otaku around the world a workspace worthy of their passion.
-        </p>
-      </header>
 
-      {/* ─── SLEEK BENTO-STYLE CREATOR GRID ─── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-        {creators.map((creator, idx) => (
-          <div
-            key={idx}
-            className={`group relative rounded-3xl bg-[#0b0f19]/60 backdrop-blur-xl border border-white/[0.06] p-8 flex flex-col justify-between transition-all duration-500 ${creator.borderHoverClass}`}
-          >
-            {/* Subtle glow sphere behind the avatar on hover */}
-            <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none -z-10 ${creator.glowClass}`} />
+        {/* SECTION 1: OPERATIONAL OVERVIEW */}
+        <div className="border border-white/[0.08] bg-[#0b0f19]/35 backdrop-blur-2xl rounded-2xl p-8 relative overflow-hidden shadow-2xl">
+          {/* Accent corners */}
+          <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-emerald-500/50" />
+          <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-cyan-500/50" />
+          <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-emerald-500/50" />
+          <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-cyan-500/50" />
 
-            <div>
-              {/* Creator Intro Section */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 mb-8">
-                {/* SVG Avatar Container */}
-                <div className="w-20 h-20 rounded-2xl bg-white/[0.02] border border-white/[0.06] p-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-500">
-                  {creator.avatarSvg}
-                </div>
+          {/* Title block */}
+          <div className="flex items-center gap-3 mb-6">
+            <span className="text-emerald-400 font-mono text-sm">[01]</span>
+            <h2 className="text-lg font-bold tracking-widest text-gray-200 uppercase font-mono">
+              OUR OPERATIONAL MANDATE
+            </h2>
+          </div>
 
+          {/* Grid points */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2 border-l-2 border-emerald-500/30 pl-4 py-1 hover:border-emerald-400 transition-colors">
+              <h3 className="font-mono text-sm font-bold text-gray-300 uppercase tracking-wide">
+                Deep Preference Profiling
+              </h3>
+              <p className="text-xs text-gray-400 leading-relaxed font-light">
+                We map subtle user behaviors and interaction metadata to construct high-dimensional taste profiles.
+              </p>
+            </div>
+            
+            <div className="space-y-2 border-l-2 border-cyan-500/30 pl-4 py-1 hover:border-cyan-400 transition-colors">
+              <h3 className="font-mono text-sm font-bold text-gray-300 uppercase tracking-wide">
+                ML-Driven Recommender Systems
+              </h3>
+              <p className="text-xs text-gray-400 leading-relaxed font-light">
+                A sophisticated, dynamic neural network that predicts and surfaces relevant discoveries using real-time ML inference.
+              </p>
+            </div>
+
+            <div className="space-y-2 border-l-2 border-cyan-500/30 pl-4 py-1 hover:border-cyan-400 transition-colors">
+              <h3 className="font-mono text-sm font-bold text-gray-300 uppercase tracking-wide">
+                Data Integrity & Privacy
+              </h3>
+              <p className="text-xs text-gray-400 leading-relaxed font-light">
+                Secure, transparent architecture engineered to protect user preference data with zero compromise on personalization accuracy.
+              </p>
+            </div>
+
+            <div className="space-y-2 border-l-2 border-emerald-500/30 pl-4 py-1 hover:border-emerald-400 transition-colors">
+              <h3 className="font-mono text-sm font-bold text-gray-300 uppercase tracking-wide">
+                Performance Engineering
+              </h3>
+              <p className="text-xs text-gray-400 leading-relaxed font-light">
+                Distributed data pipelines and an optimized serving layer designed for sub-second recommendation delivery across 15k+ titles.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION 2: SYSTEM OPERATORS & FOUNDERS */}
+        <div className="border border-white/[0.08] bg-[#0b0f19]/35 backdrop-blur-2xl rounded-2xl p-8 relative overflow-hidden shadow-2xl">
+          {/* Accent corners */}
+          <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-cyan-500/50" />
+          <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-emerald-500/50" />
+          <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-cyan-500/50" />
+          <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-emerald-500/50" />
+
+          {/* Title block */}
+          <div className="flex items-center gap-3 mb-6">
+            <span className="text-cyan-400 font-mono text-sm">[02]</span>
+            <h2 className="text-lg font-bold tracking-widest text-gray-200 uppercase font-mono">
+              SYSTEM OPERATORS & FOUNDERS
+            </h2>
+          </div>
+
+          {/* Operators Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {/* Operator 1: Shivankar */}
+            <div className="bg-[#0b0f19]/50 border border-white/[0.06] rounded-xl p-5 relative group hover:border-emerald-500/35 transition-all duration-300">
+              <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-2xl font-bold text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-cyan-200 transition-all duration-300">
-                    {creator.name}
-                  </h3>
-                  <p className={`text-sm font-semibold bg-gradient-to-r ${creator.accentClass} bg-clip-text text-transparent mt-1`}>
-                    {creator.role}
-                  </p>
+                  <h3 className="text-lg font-bold text-gray-100 tracking-wide">Shivankar Wadhera</h3>
                 </div>
-              </div>
-
-              {/* Bio & Skills Bento Elements */}
-              <div className="space-y-6 mb-8">
-                <div>
-                  <h4 className="text-xs uppercase tracking-widest text-gray-500 font-bold mb-2">Primary Directive</h4>
-                  <p className="text-gray-400 text-sm leading-relaxed font-light">
-                    {creator.bio}
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs uppercase tracking-widest text-gray-500 font-bold mb-3">System Specializations</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {creator.skills.map((skill, sIdx) => (
-                      <span
-                        key={sIdx}
-                        className="px-3 py-1 text-xs rounded-lg bg-white/[0.03] border border-white/[0.05] text-gray-300 group-hover:border-cyan-500/20 group-hover:bg-cyan-500/[0.02] transition-colors duration-300"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                <div className="flex gap-2">
+                  <a
+                    href="https://github.com/wadherashivankar2-cmd"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-8 h-8 rounded-full bg-white/[0.03] border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/10 text-gray-400 hover:text-emerald-400 flex items-center justify-center transition-all duration-300 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                    aria-label="Shivankar Wadhera GitHub"
+                  >
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482C19.138 20.193 22 16.44 22 12.017 22 6.484 17.522 2 12 2z" />
+                    </svg>
+                  </a>
+                  <a
+                    href="https://linkedin.com/in/shivankar-wadhera"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-8 h-8 rounded-full bg-white/[0.03] border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/10 text-gray-400 hover:text-emerald-400 flex items-center justify-center transition-all duration-300 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                    aria-label="Shivankar Wadhera LinkedIn"
+                  >
+                    <svg className="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                    </svg>
+                  </a>
                 </div>
               </div>
             </div>
 
-            {/* ─── INTERACTIVE "COOL BOX" STRUCTURE WITH GLASSMORPHIC HOVER ─── */}
-            <div className="mt-auto pt-6 border-t border-white/[0.04]">
-              <div className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] group-hover:bg-white/[0.04] group-hover:border-white/[0.1] shadow-inner transition-all duration-300">
-                <span className="text-xs font-semibold text-gray-500 group-hover:text-gray-300 transition-colors">
-                  CONNECT WITH DEVELOPER
-                </span>
-
-                <div className="flex items-center gap-3">
-                  {/* GitHub Link */}
+            {/* Operator 2: Dhruv */}
+            <div className="bg-[#0b0f19]/50 border border-white/[0.06] rounded-xl p-5 relative group hover:border-cyan-500/35 transition-all duration-300">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-100 tracking-wide">Dhruv Gupta</h3>
+                </div>
+                <div className="flex gap-2">
                   <a
-                    href={creator.github}
+                    href="https://github.com/dhruv9b"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-cyan-400 hover:bg-cyan-400/10 hover:shadow-[0_0_15px_rgba(34,211,238,0.3)] text-gray-400 hover:text-cyan-400 flex items-center justify-center transition-all duration-300"
-                    aria-label="GitHub Profile"
+                    className="w-8 h-8 rounded-full bg-white/[0.03] border border-white/[0.08] hover:border-cyan-500/30 hover:bg-cyan-500/10 text-gray-400 hover:text-cyan-400 flex items-center justify-center transition-all duration-300 hover:shadow-[0_0_15px_rgba(34,211,238,0.3)]"
+                    aria-label="Dhruv Gupta GitHub"
                   >
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                       <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482C19.138 20.193 22 16.44 22 12.017 22 6.484 17.522 2 12 2z" />
                     </svg>
                   </a>
-
-                  {/* LinkedIn Link */}
                   <a
-                    href={creator.linkedin}
+                    href="https://linkedin.com/in/dhruv-gupta"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-emerald-400 hover:bg-emerald-400/10 hover:shadow-[0_0_15px_rgba(52,211,153,0.3)] text-gray-400 hover:text-emerald-400 flex items-center justify-center transition-all duration-300"
-                    aria-label="LinkedIn Profile"
+                    className="w-8 h-8 rounded-full bg-white/[0.03] border border-white/[0.08] hover:border-cyan-500/30 hover:bg-cyan-500/10 text-gray-400 hover:text-cyan-400 flex items-center justify-center transition-all duration-300 hover:shadow-[0_0_15px_rgba(34,211,238,0.3)]"
+                    aria-label="Dhruv Gupta LinkedIn"
                   >
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                      <path fillRule="evenodd" d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" clipRule="evenodd" />
+                    <svg className="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                     </svg>
                   </a>
                 </div>
@@ -178,9 +172,61 @@ export default function AboutUs() {
             </div>
 
           </div>
-        ))}
-      </div>
+        </div>
 
+        {/* SECTION 3: TECHNOLOGY STACK SHOWCASE */}
+        <div className="border border-white/[0.08] bg-[#0b0f19]/35 backdrop-blur-2xl rounded-2xl p-8 relative overflow-hidden shadow-2xl">
+          {/* Accent corners */}
+          <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-emerald-500/50" />
+          <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-cyan-500/50" />
+          <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-emerald-500/50" />
+          <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-cyan-500/50" />
+
+          {/* Title block */}
+          <div className="flex items-center gap-3 mb-6">
+            <span className="text-emerald-400 font-mono text-sm">[03]</span>
+            <h2 className="text-lg font-bold tracking-widest text-gray-200 uppercase font-mono">
+              TECHNOLOGY STACK SHOWCASE
+            </h2>
+          </div>
+
+          {/* Tech list items */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+            
+            <div className="bg-[#0b0f19]/45 border border-white/[0.04] rounded-xl p-4 text-center hover:border-emerald-500/20 hover:bg-emerald-500/5 transition-all">
+              <span className="text-xs font-mono font-bold text-gray-300 block">PYTHON</span>
+              <span className="text-[10px] text-emerald-400 font-mono mt-1 block">CORE LOGIC</span>
+            </div>
+
+            <div className="bg-[#0b0f19]/45 border border-white/[0.04] rounded-xl p-4 text-center hover:border-cyan-500/20 hover:bg-cyan-500/5 transition-all">
+              <span className="text-xs font-mono font-bold text-gray-300 block">FASTAPI</span>
+              <span className="text-[10px] text-cyan-400 font-mono mt-1 block">BACKEND API</span>
+            </div>
+
+            <div className="bg-[#0b0f19]/45 border border-white/[0.04] rounded-xl p-4 text-center hover:border-emerald-500/20 hover:bg-emerald-500/5 transition-all">
+              <span className="text-xs font-mono font-bold text-gray-300 block">REACT</span>
+              <span className="text-[10px] text-emerald-400 font-mono mt-1 block">FRONTEND</span>
+            </div>
+
+            <div className="bg-[#0b0f19]/45 border border-white/[0.04] rounded-xl p-4 text-center hover:border-cyan-500/20 hover:bg-cyan-500/5 transition-all">
+              <span className="text-xs font-mono font-bold text-gray-300 block">PYTORCH / ML</span>
+              <span className="text-[10px] text-cyan-400 font-mono mt-1 block">RECOM MODELS</span>
+            </div>
+
+            <div className="bg-[#0b0f19]/45 border border-white/[0.04] rounded-xl p-4 text-center hover:border-emerald-500/20 hover:bg-emerald-500/5 transition-all">
+              <span className="text-xs font-mono font-bold text-gray-300 block">POSTGRESQL</span>
+              <span className="text-[10px] text-emerald-400 font-mono mt-1 block">DATA STORE</span>
+            </div>
+
+            <div className="bg-[#0b0f19]/45 border border-white/[0.04] rounded-xl p-4 text-center hover:border-cyan-500/20 hover:bg-cyan-500/5 transition-all">
+              <span className="text-xs font-mono font-bold text-gray-300 block">TAILWIND CSS</span>
+              <span className="text-[10px] text-cyan-400 font-mono mt-1 block">STYLING</span>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }

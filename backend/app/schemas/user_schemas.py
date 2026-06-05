@@ -82,11 +82,18 @@ class UserResponse(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    """Response containing the JWT access token."""
+    """Response containing the JWT access token and refresh token."""
 
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class RefreshRequest(BaseModel):
+    """Schema for token refresh request."""
+
+    refresh_token: Optional[str] = None
 
 
 class MessageResponse(BaseModel):

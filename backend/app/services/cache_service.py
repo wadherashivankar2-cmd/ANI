@@ -13,8 +13,8 @@ def get_search_cache(query: str):
         if data:
             print(f"[CACHE HIT] {key}")
             return json.loads(data)
-    except (redis.ConnectionError, redis.TimeoutError) as e:
-        print(f"[CACHE ERROR] Redis connection failed: {e}")
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during get: {e}")
 
     print(f"[CACHE MISS] {key}")
     return None
@@ -24,8 +24,8 @@ def set_search_cache(query: str, results, ttl=600):
     key = f"search:{query}"
     try:
         redis_client.setex(key, ttl, json.dumps(results))
-    except (redis.ConnectionError, redis.TimeoutError) as e:
-        print(f"[CACHE ERROR] Redis connection failed: {e}")
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during set: {e}")
 
 
 # =================================================
@@ -39,8 +39,8 @@ def get_auto_cache(query: str):
         if data:
             print(f"[CACHE HIT] {key}")
             return json.loads(data)
-    except (redis.ConnectionError, redis.TimeoutError) as e:
-        print(f"[CACHE ERROR] Redis connection failed: {e}")
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during get: {e}")
 
     print(f"[CACHE MISS] {key}")
     return None
@@ -50,8 +50,8 @@ def set_auto_cache(query: str, results, ttl=600):
     key = f"auto:{query}"
     try:
         redis_client.setex(key, ttl, json.dumps(results))
-    except (redis.ConnectionError, redis.TimeoutError) as e:
-        print(f"[CACHE ERROR] Redis connection failed: {e}")
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during set: {e}")
 
 
 # =================================================
@@ -68,8 +68,8 @@ def get_recommendation_cache(uid: int, top_k: int):
         if data:
             print(f"[CACHE HIT] {key}")
             return json.loads(data)
-    except (redis.ConnectionError, redis.TimeoutError) as e:
-        print(f"[CACHE ERROR] Redis connection failed: {e}")
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during get: {e}")
 
     print(f"[CACHE MISS] {key}")
     return None
@@ -88,8 +88,8 @@ def set_recommendation_cache(
             ttl,
             json.dumps(results)
         )
-    except (redis.ConnectionError, redis.TimeoutError) as e:
-        print(f"[CACHE ERROR] Redis connection failed: {e}")
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during set: {e}")
 
 
 
@@ -98,12 +98,14 @@ def set_recommendation_cache(
 # =================================================
 
 def get_trending_cache(limit: int):
-    key = 'trending:global'
-    data = redis_client.get(key)
-
-    if data:
-        print(f'[CACHE HIT] {key}')
-        return json.loads(data)
+    key = f'trending:{limit}'
+    try:
+        data = redis_client.get(key)
+        if data:
+            print(f'[CACHE HIT] {key}')
+            return json.loads(data)
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during get: {e}")
 
     print(f'[CACHE MISS] {key}')
     return None
@@ -111,7 +113,10 @@ def get_trending_cache(limit: int):
 
 def set_trending_cache(limit: int, results, ttl=3600):  # 1 day
     key = f'trending:{limit}'
-    redis_client.setex(key, ttl, json.dumps(results))
+    try:
+        redis_client.setex(key, ttl, json.dumps(results))
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during set: {e}")
 
 
 # =================================================
@@ -120,11 +125,13 @@ def set_trending_cache(limit: int, results, ttl=3600):  # 1 day
 
 def get_top_rated_cache(limit: int):
     key = f'top-rated:{limit}'
-    data = redis_client.get(key)
-
-    if data:
-        print(f'[CACHE HIT] {key}')
-        return json.loads(data)
+    try:
+        data = redis_client.get(key)
+        if data:
+            print(f'[CACHE HIT] {key}')
+            return json.loads(data)
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during get: {e}")
 
     print(f'[CACHE MISS] {key}')
     return None
@@ -132,7 +139,10 @@ def get_top_rated_cache(limit: int):
 
 def set_top_rated_cache(limit: int, results, ttl=3600):  # 1 day
     key = f'top-rated:{limit}'
-    redis_client.setex(key, ttl, json.dumps(results))
+    try:
+        redis_client.setex(key, ttl, json.dumps(results))
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during set: {e}")
 
 
 # =================================================
@@ -143,11 +153,13 @@ def get_forged_cache(genres: list, limit: int):
     # Sort genres to create consistent key regardless of order
     genres_key = ','.join(sorted(genres))
     key = f'forged:{genres_key}:{limit}'
-    data = redis_client.get(key)
-
-    if data:
-        print(f'[CACHE HIT] {key}')
-        return json.loads(data)
+    try:
+        data = redis_client.get(key)
+        if data:
+            print(f'[CACHE HIT] {key}')
+            return json.loads(data)
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during get: {e}")
 
     print(f'[CACHE MISS] {key}')
     return None
@@ -156,4 +168,7 @@ def get_forged_cache(genres: list, limit: int):
 def set_forged_cache(genres: list, limit: int, results, ttl=86400):  # 1 day
     genres_key = ','.join(sorted(genres))
     key = f'forged:{genres_key}:{limit}'
-    redis_client.setex(key, ttl, json.dumps(results))
+    try:
+        redis_client.setex(key, ttl, json.dumps(results))
+    except Exception as e:
+        print(f"[CACHE ERROR] Redis connection failed during set: {e}")

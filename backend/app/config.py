@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     #redis_url: str = "redis://localhost:6379"
     # ─── Google OAuth ────────────────────────
     GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = None
     REDIS_URL: str = "rediss://default:gQAAAAAAAatnAAIgcDI2OTdkOGNhYzZmNmQ0Y2E5OTg5MzJiNWM3NDM0MzI0Yw@busy-duckling-109415.upstash.io:6379"
     # ─── App ─────────────────────────────────
     FRONTEND_URL: str = "http://127.0.0.1:3000"
@@ -35,6 +36,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
+        extra = "ignore"
 
 
 @lru_cache()

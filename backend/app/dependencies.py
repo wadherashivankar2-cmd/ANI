@@ -46,6 +46,13 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Check if this is a guest token
+    if payload.get("is_guest") or payload.get("role") == "guest":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Guest users cannot access this resource",
+        )
+
     # Extract user ID from the token payload
     user_id_raw = payload.get("sub")
     print(f"DEBUG: get_current_user sub (user_id_raw) = {user_id_raw}")
@@ -103,8 +110,17 @@ async def get_optional_user(
     if payload is None:
         return None
 
-    user_id: int = payload.get("sub")
-    if user_id is None:
+    # Check if this is a guest token
+    if payload.get("is_guest") or payload.get("role") == "guest":
+        return None
+
+    user_id_raw = payload.get("sub")
+    if user_id_raw is None:
+        return None
+
+    try:
+        user_id = int(user_id_raw)
+    except (ValueError, TypeError):
         return None
 
     user = db.query(User).filter(User.id == user_id).first()

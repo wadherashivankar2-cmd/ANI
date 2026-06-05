@@ -64,14 +64,14 @@ export default function GuestAnimeSelection() {
   // -----------------------------------
   // FULL SEARCH
   // -----------------------------------
-  const handleSearch = async (newPage = 1) => {
-    if (!query.trim()) return;
+  const handleSearch = async (newPage = 1, searchQuery = query) => {
+    if (!searchQuery.trim()) return;
 
     try {
       setLoading(true);
       setHasSearched(true);
 
-      const data = await fullSearch(query, newPage, LIMIT);
+      const data = await fullSearch(searchQuery, newPage, LIMIT);
       
       const finalResults = Array.isArray(data) ? data : data.results || [];
       const finalTotal = data.total || finalResults.length;
@@ -361,7 +361,7 @@ export default function GuestAnimeSelection() {
                 onClick={() => {
                   setQuery(anime.title);
                   setSuggestions([]);
-                  handleSearch(1);
+                  handleSearch(1, anime.title);
                 }}
                 className="flex cursor-pointer items-center gap-3 border-b border-gray-700 p-3 transition hover:bg-gray-800"
               >
