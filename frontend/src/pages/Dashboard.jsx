@@ -24,6 +24,12 @@ export default function Dashboard() {
     // Fetch trending anime
     const { data: trendingList, isLoading: loadingTrending } = useTrending();
 
+    // Deduplicate trending anime to ensure unique items on Trending Now section
+    const uniqueTrendingList = trendingList ? trendingList.filter((item, index, self) => {
+        const itemId = item.uid || item.id || item.mal_id || index;
+        return self.findIndex(a => (a.uid || a.id || a.mal_id) === itemId) === index;
+    }) : [];
+
     // Redirect guests without genres to onboarding
     useEffect(() => {
         if (!isAuthenticated && !loadingPreferences && genres.length === 0) {
@@ -206,7 +212,7 @@ export default function Dashboard() {
                 </div>
 
                 <AnimeGrid
-                    animes={trendingList}
+                    animes={uniqueTrendingList}
                     isLoading={loadingTrending}
 
                     promptLogin={promptLogin}

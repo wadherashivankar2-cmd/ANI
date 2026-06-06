@@ -1,4 +1,7 @@
 export const addToWatchlist = async ({ userId, anime, token }) => {
+    if (!userId || userId === 'undefined' || userId === 'Guest') {
+        return { message: "Guest watchlist action skipped" };
+    }
     const response = await fetch("/api/watchlist/add", {
         method: "POST",
         headers: {
@@ -21,6 +24,9 @@ export const addToWatchlist = async ({ userId, anime, token }) => {
 };
 
 export const removeFromWatchlist = async ({ userId, animeId, token }) => {
+    if (!userId || userId === 'undefined' || userId === 'Guest') {
+        return { message: "Guest watchlist action skipped" };
+    }
     const response = await fetch(`/api/watchlist/${userId}/${animeId}`, {
         method: "DELETE",
         headers: { 'Authorization': `Bearer ${token}` }

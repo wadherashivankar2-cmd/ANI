@@ -24,7 +24,7 @@ const GENRES = [
 export default function GuestOnboarding() {
   const [selected, setSelected] = useState([]);
   const navigate = useNavigate();
-  const { isAuthenticated, setUser, updateToken } = useAuth();
+  const { isAuthenticated, user, setUser, updateToken } = useAuth();
   const saveColdStartPreferences = useSaveColdStartPreferences();
   const queryClient = useQueryClient();
 
@@ -50,7 +50,7 @@ export default function GuestOnboarding() {
 
     console.log('handleEnterGuild called, isAuthenticated:', isAuthenticated);
 
-    if (isAuthenticated) {
+    if (isAuthenticated && !user?.is_guest) {
       // For authenticated users, save genres to database using mutation
       try {
         console.log('Saving preferences to database...');

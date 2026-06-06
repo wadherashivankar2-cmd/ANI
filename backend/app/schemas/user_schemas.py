@@ -100,3 +100,28 @@ class MessageResponse(BaseModel):
     """Generic message response."""
 
     message: str
+
+
+class OTPRequest(BaseModel):
+    """Schema for requesting a new OTP."""
+    email: EmailStr = Field(
+        ...,
+        description="The email address to send the verification code to",
+        examples=["user@example.com"],
+    )
+
+
+class OTPVerify(BaseModel):
+    """Schema for verifying an OTP."""
+    email: EmailStr = Field(
+        ...,
+        description="The user email address",
+        examples=["user@example.com"],
+    )
+    otp: str = Field(
+        ...,
+        min_length=6,
+        max_length=6,
+        description="The 6-digit verification code",
+        examples=["123456"],
+    )

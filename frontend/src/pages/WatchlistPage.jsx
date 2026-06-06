@@ -16,6 +16,10 @@ export default function WatchlistPage() {
 
   // 🚀 THE UPGRADE: Optimistic UI implementation
   const toggleStatus = async (item) => {
+    if (!user || user.is_guest || !user.id) {
+      toast.error("You need to log in to manage your vault!");
+      return;
+    }
     const newStatus = item.status === "to_watch" ? "completed" : "to_watch";
     const previousStatus = item.status; // Save this just in case the server fails
     
@@ -168,7 +172,7 @@ export default function WatchlistPage() {
             };
 
             return (
-              <div key={item.id} className="flex flex-col gap-3">
+              <div key={fixedAnimeForCard.uid || fixedAnimeForCard.id} className="flex flex-col gap-3">
                 <AnimeCard anime={fixedAnimeForCard} />
                 
                 <button

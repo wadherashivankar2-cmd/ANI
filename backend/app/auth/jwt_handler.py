@@ -8,6 +8,7 @@ dual-token authentication system.
 """
 
 import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -15,6 +16,13 @@ from jose import JWTError, jwt
 from app.config import get_settings
 
 settings = get_settings()
+
+
+def generate_otp() -> str:
+    """
+    Generate a secure, random 6-digit numeric string.
+    """
+    return "".join(secrets.choice("0123456789") for _ in range(6))
 
 
 # ═══════════════════════════════════════════════

@@ -29,7 +29,7 @@ export default function GuestAnimeSelection() {
   
   const LIMIT = 12; // Standardized to 12 (multiple of 4 grid cols)
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, guestLogin } = useAuth();
   const updateColdStartPreferences = useUpdateColdStartPreferences();
   const queryClient = useQueryClient();
 
@@ -132,8 +132,20 @@ export default function GuestAnimeSelection() {
       setLoadingRecommendations(true);
       toast.loading('Generating personalized recommendations...', { id: 'rec-loading' });
 
-      // For authenticated users, save anime to database using mutation
-      if (isAuthenticated) {
+      // If user is not authenticated, perform guest login first
+      let activeUser = user;
+      let activeIsAuthenticated = isAuthenticated;
+      if (!activeIsAuthenticated) {
+        const success = await guestLogin();
+        if (!success) {
+          throw new Error('Failed to start guest session');
+        }
+        activeIsAuthenticated = true;
+        activeUser = { username: 'Guest', is_guest: true };
+      }
+
+      // Only save to DB if user is authenticated and is NOT a guest
+      if (activeIsAuthenticated && !activeUser?.is_guest) {
         try {
           // Get current genres from localStorage (saved during onboarding)
           const genres = JSON.parse(localStorage.getItem('guest_genres') || '[]');
@@ -174,7 +186,7 @@ export default function GuestAnimeSelection() {
       toast.dismiss('rec-loading');
       toast.success('Recommendations ready!');
 
-      if (!isAuthenticated) {
+      if (!activeIsAuthenticated) {
         // Clear guest cache in TanStack Query
         queryClient.clear();
       }
@@ -184,8 +196,8 @@ export default function GuestAnimeSelection() {
       localStorage.setItem('guest_recommendations_timestamp', Date.now().toString());
       localStorage.setItem('guest_selected_anime', JSON.stringify(selectedAnime));
 
-      // Navigate to main dashboard
-      navigate('/dashboard');
+      // Navigate to main dashboard/vault page
+      navigate('/vault');
 
     } catch (error) {
       toast.dismiss('rec-loading');
@@ -200,8 +212,20 @@ export default function GuestAnimeSelection() {
   // -----------------------------------
   const handleSkip = async () => {
     try {
-      // For authenticated users, save empty animes to database using mutation
-      if (isAuthenticated) {
+      // If user is not authenticated, perform guest login first
+      let activeUser = user;
+      let activeIsAuthenticated = isAuthenticated;
+      if (!activeIsAuthenticated) {
+        const success = await guestLogin();
+        if (!success) {
+          throw new Error('Failed to start guest session');
+        }
+        activeIsAuthenticated = true;
+        activeUser = { username: 'Guest', is_guest: true };
+      }
+
+      // Only save to DB if user is authenticated and is NOT a guest
+      if (activeIsAuthenticated && !activeUser?.is_guest) {
         try {
           // Get current genres from localStorage (saved during onboarding)
           const genres = JSON.parse(localStorage.getItem('guest_genres') || '[]');
@@ -221,7 +245,7 @@ export default function GuestAnimeSelection() {
       localStorage.setItem('guest_selected_anime', JSON.stringify([]));
 
       toast.success('Skipped! We\'ll recommend anime based on your genres.');
-      navigate('/dashboard');
+      navigate('/vault');
 
     } catch (error) {
       toast.error(error.message || 'Failed to skip');

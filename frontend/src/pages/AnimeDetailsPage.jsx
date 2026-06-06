@@ -27,7 +27,7 @@ export default function AnimeDetailsPage() {
 
     // 🚀 THE UPGRADE: Optimistic UI implementation
     const handleToggleWatchlist = async () => {
-        if (!user) {
+        if (!user || user.is_guest || !user.id) {
             toast.error("You need to log in to manage your vault!");
             return;
         }

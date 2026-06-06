@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://127.0.0.1:3000"
     BACKEND_URL: str = "http://localhost:8000"
 
+    # ─── SMTP Settings ────────────────────────
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

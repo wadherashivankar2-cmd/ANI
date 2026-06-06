@@ -52,10 +52,10 @@ def get_trending_anime(limit: int = 24, db: Session = Depends(get_db)):
     try:
         db_trending = db.query(
             Watchlist.anime_id.label("id"),
-            Watchlist.title,
-            Watchlist.image_url,
+            func.min(Watchlist.title).label("title"),
+            func.min(Watchlist.image_url).label("image_url"),
             func.count(Watchlist.anime_id).label("popularity")
-        ).group_by(Watchlist.anime_id, Watchlist.title, Watchlist.image_url)\
+        ).group_by(Watchlist.anime_id)\
          .order_by(text("popularity DESC"))\
          .limit(limit).all()
         
@@ -63,6 +63,8 @@ def get_trending_anime(limit: int = 24, db: Session = Depends(get_db)):
         seen_ids = set()
         for item in db_trending:
             anime_id = int(item.id)
+            if anime_id in seen_ids:
+                continue
             # Find matching row in anime_df to get complete metadata
             df_match = anime_df[anime_df["uid"] == anime_id]
             if not df_match.empty:
@@ -137,11 +139,11 @@ def get_top_rated_anime(limit: int = 24, db: Session = Depends(get_db)):
         # Note: Watchlist has user_rating column. Query user watchlists.
         db_top_rated = db.query(
             Watchlist.anime_id.label("id"),
-            Watchlist.title,
-            Watchlist.image_url,
+            func.min(Watchlist.title).label("title"),
+            func.min(Watchlist.image_url).label("image_url"),
             func.avg(Watchlist.user_rating).label("avg_rating")
         ).filter(Watchlist.user_rating > 0)\
-         .group_by(Watchlist.anime_id, Watchlist.title, Watchlist.image_url)\
+         .group_by(Watchlist.anime_id)\
          .order_by(text("avg_rating DESC"))\
          .limit(limit).all()
         
@@ -149,6 +151,8 @@ def get_top_rated_anime(limit: int = 24, db: Session = Depends(get_db)):
         seen_ids = set()
         for item in db_top_rated:
             anime_id = int(item.id)
+            if anime_id in seen_ids:
+                continue
             df_match = anime_df[anime_df["uid"] == anime_id]
             if not df_match.empty:
                 row = df_match.iloc[0]

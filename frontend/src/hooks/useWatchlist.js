@@ -12,12 +12,12 @@ export const useWatchlist = () => {
   return useQuery({
     queryKey: ['watchlist', user?.id],
     queryFn: async () => {
-      if (!user?.id) return [];
+      if (!user?.id || user.is_guest) return [];
       const response = await api.get(`/api/watchlist/${user.id}`);
       const data = response.data;
       return Array.isArray(data) ? data : data.items || data.results || [];
     },
-    enabled: !!user?.id && isAuthenticated,
+    enabled: !!user?.id && !user.is_guest && isAuthenticated,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };

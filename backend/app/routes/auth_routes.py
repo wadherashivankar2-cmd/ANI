@@ -1,12 +1,12 @@
 import os
 from typing import Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, Cookie, Depends, Response, status, HTTPException
+from fastapi import APIRouter, Cookie, Depends, Response, status, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
-from app.database.models import User, RefreshToken
+from app.database.models import User, RefreshToken, OTP
 from app.schemas.user_schemas import (
     UserCreate,
     UserLogin,
@@ -15,6 +15,8 @@ from app.schemas.user_schemas import (
     GoogleAuthRequest,
     RefreshRequest,
     MessageResponse,
+    OTPRequest,
+    OTPVerify,
 )
 from app.dependencies import get_current_user, get_optional_user
 
@@ -25,9 +27,11 @@ from app.auth.jwt_handler import (
     create_refresh_token,
     verify_refresh_token,
     hash_refresh_token,
-    create_guest_token
+    create_guest_token,
+    generate_otp,
 )
 from app.auth.google_oauth import verify_google_token
+from app.services.email_service import send_otp_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -117,3 +121,98 @@ def auth_status(user: Optional[User] = Depends(get_optional_user)):
     if user:
         return {"authenticated": True, "user": UserResponse.model_validate(user)}
     return {"authenticated": False, "user": None}
+
+
+@router.post("/otp/request", response_model=MessageResponse)
+def request_otp(
+    payload: OTPRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+):
+    """
+    Generates a 6-digit OTP, saves it in the database with a 5-minute expiration,
+    and triggers the background task to email the OTP code to the user.
+    """
+    email = payload.email.lower().strip()
+    otp_code = generate_otp()
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+    
+    db_otp = OTP(email=email, otp=otp_code, expires_at=expires_at)
+    db.add(db_otp)
+    db.commit()
+    
+    # Fire the background task to send the email
+    background_tasks.add_task(send_otp_email, email, otp_code)
+    
+    return MessageResponse(message="OTP sent successfully")
+
+
+@router.post("/otp/verify", response_model=TokenResponse)
+def verify_otp(
+    payload: OTPVerify,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    """
+    Verifies the OTP code for the given email.
+    If valid, logs the user in (creating a new account if the email does not exist)
+    and returns standard access and refresh tokens.
+    """
+    email = payload.email.lower().strip()
+    otp_code = payload.otp.strip()
+    
+    # Query the latest matching OTP record
+    db_otp = (
+        db.query(OTP)
+        .filter(OTP.email == email, OTP.otp == otp_code)
+        .order_by(OTP.created_at.desc())
+        .first()
+    )
+    
+    if not db_otp:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code"
+        )
+        
+    # Check if expired
+    if db_otp.expires_at < datetime.now(timezone.utc):
+        db.delete(db_otp)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code has expired"
+        )
+        
+    # Delete OTP code so it can only be used once
+    db.delete(db_otp)
+    db.commit()
+    
+    # Get or create user
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        # Generate username
+        base_username = email.split("@")[0]
+        # Keep username alphanumeric/simple
+        base_username = "".join(c for c in base_username if c.isalnum() or c in ("_", "-"))
+        if not base_username:
+            base_username = "user"
+            
+        username = base_username
+        counter = 1
+        while db.query(User).filter(User.username == username).first():
+            username = f"{base_username}{counter}"
+            counter += 1
+            
+        user = User(
+            username=username,
+            email=email,
+            hashed_password=None,
+            google_account=False,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        
+    # Complete login and return TokenResponse
+    return _complete_login(user, db, response)

@@ -15,13 +15,16 @@ export default function Signup() {
   const navigate = useNavigate();
 
   // Handle bypassing authentication to onboarding pages
-  const handleGuestEntry = async () => {
-    setIsLoading(true);
-    const success = await guestLogin();
-    setIsLoading(false);
-    if (success) {
-      navigate('/guest/onboarding');
+  const handleGuestEntry = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
     }
+    const guestUser = { username: 'Guest', is_guest: true };
+    localStorage.setItem('user', JSON.stringify(guestUser));
+    updateToken('guest_bypass_token');
+    setUser(guestUser);
+    navigate('/guest/onboarding');
   };
 
   // 1. Standard Email/Password Signup
@@ -137,7 +140,7 @@ export default function Signup() {
       </div>
 
       <div className="flex justify-center mt-4">
-        <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} useOneTap theme="filled_blue" shape="pill" />
+        <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} theme="filled_blue" shape="pill" />
       </div>
 
       <div className="mt-6 text-center space-y-3">

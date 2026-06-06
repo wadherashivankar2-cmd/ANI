@@ -124,7 +124,7 @@ export default function AboutUs() {
                     </svg>
                   </a>
                   <a
-                    href="https://linkedin.com/in/shivankar-wadhera"
+                    href="https://www.linkedin.com/in/shivankar-wadhera-564480321?utm_source=share_via&utm_content=profile&utm_medium=member_android"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-8 h-8 rounded-full bg-white/[0.03] border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/10 text-gray-400 hover:text-emerald-400 flex items-center justify-center transition-all duration-300 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)]"
@@ -157,7 +157,7 @@ export default function AboutUs() {
                     </svg>
                   </a>
                   <a
-                    href="https://linkedin.com/in/dhruv-gupta"
+                    href="https://www.linkedin.com/in/dhruv-gupta-233442389?utm_source=share_via&utm_content=profile&utm_medium=member_android"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-8 h-8 rounded-full bg-white/[0.03] border border-white/[0.08] hover:border-cyan-500/30 hover:bg-cyan-500/10 text-gray-400 hover:text-cyan-400 flex items-center justify-center transition-all duration-300 hover:shadow-[0_0_15px_rgba(34,211,238,0.3)]"

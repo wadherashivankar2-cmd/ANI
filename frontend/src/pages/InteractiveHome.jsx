@@ -8,6 +8,18 @@ export default function InteractiveHome() {
   const [trending, setTrending] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Auto-redirect if an active session is detected (Guest or Verified User)
+  useEffect(() => {
+    const token = localStorage.getItem('access_token');
+    const user = localStorage.getItem('user');
+    if (token || user) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [navigate]);
+
+  // Check if session is active to prevent redundant renders and fetches
+  const hasActiveSession = !!(localStorage.getItem('access_token') || localStorage.getItem('user'));
+
   // Fetch a few trending animes for a preview carousel
   useEffect(() => {
     const fetchTrending = async () => {
@@ -18,7 +30,6 @@ export default function InteractiveHome() {
         setTrending(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
         console.error('Failed to load trending anime:', err);
-        toast.error('Failed to load trending anime');
         setTrending([]);
       } finally {
         setLoading(false);
@@ -27,7 +38,17 @@ export default function InteractiveHome() {
     fetchTrending();
   }, []);
 
+  if (hasActiveSession) {
+    return null;
+  }
+
   const handleExplore = () => navigate('/login');
+
+  // Deduplicate trending list using uid/id/mal_id
+  const uniqueTrending = trending.filter((item, index, self) => {
+    const itemId = item.uid || item.id || item.mal_id || index;
+    return self.findIndex(a => (a.uid || a.id || a.mal_id) === itemId) === index;
+  });
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#030712] text-white p-4 relative overflow-hidden">
@@ -42,19 +63,13 @@ export default function InteractiveHome() {
         <p className="mt-4 text-gray-300 text-lg max-w-xl mx-auto">
           Discover, explore and curate your perfect anime collection with a sleek, dark‑mode experience.
         </p>
-        <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+        <div className="mt-8 flex justify-center">
           <button
             onClick={handleExplore}
-            className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-bold transition-transform hover:scale-105 shadow-lg"
+            className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-bold transition-transform hover:scale-105 shadow-lg shadow-emerald-500/20"
           >
             Start Exploring
           </button>
-          <Link
-            to="/watchlist"
-            className="px-8 py-3 bg-gray-800/60 hover:bg-gray-700 text-gray-200 rounded-xl font-medium border border-gray-600 transition-colors"
-          >
-            My Watchlist
-          </Link>
         </div>
       </section>
 
@@ -71,10 +86,10 @@ export default function InteractiveHome() {
           </div>
         ) : (
           <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-cyan-900/50">
-            {trending.map((anime) => (
+            {uniqueTrending.map((anime) => (
               <Link
-                key={anime.id}
-                to={`/anime/${anime.id}`}
+                key={anime.uid || anime.id || anime.mal_id}
+                to={`/anime/${anime.uid || anime.id || anime.mal_id}`}
                 className="group w-40 flex flex-col bg-[#111827] rounded-xl overflow-hidden hover:scale-105 transition-transform"
               >
                 <div className="aspect-[2/3] bg-black">

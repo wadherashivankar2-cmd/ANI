@@ -59,7 +59,7 @@ export default function AnimePosterCard({
             return;
         }
 
-        if (!user) {
+        if (!user || user.is_guest) {
             if (promptLogin) promptLogin(`add "${anime.title}" to your permanent Anime Vault`);
             return;
         }

@@ -15,13 +15,14 @@ export function useRecommendations() {
     const { user, isAuthenticated } = useAuth();
     
     // For guest users, read preferences synchronously from localStorage to ensure query is enabled immediately on mount.
-    const guestGenres = !isAuthenticated ? JSON.parse(localStorage.getItem('guest_genres') || '[]') : [];
-    const guestAnimes = !isAuthenticated ? JSON.parse(localStorage.getItem('guest_selected_anime') || '[]') : [];
+    const isActuallyGuest = !isAuthenticated || user?.is_guest;
+    const guestGenres = isActuallyGuest ? JSON.parse(localStorage.getItem('guest_genres') || '[]') : [];
+    const guestAnimes = isActuallyGuest ? JSON.parse(localStorage.getItem('guest_selected_anime') || '[]') : [];
 
     const { data: preferences, isLoading: loadingPreferences } = useColdStartPreferences();
     
-    const genres = isAuthenticated ? (preferences?.genres || []) : guestGenres;
-    const userAnimes = isAuthenticated ? (preferences?.animes || []) : guestAnimes;
+    const genres = (isAuthenticated && !user?.is_guest) ? (preferences?.genres || []) : guestGenres;
+    const userAnimes = (isAuthenticated && !user?.is_guest) ? (preferences?.animes || []) : guestAnimes;
     
     const { data: forgedList } = useForgedList(genres);
 
@@ -29,7 +30,7 @@ export function useRecommendations() {
     const { data: latestWatchlist = [], isLoading: loadingLatestWatchlist } = useQuery({
         queryKey: ['watchlist', user?.id, 'latest'],
         queryFn: async () => {
-            if (!user?.id) return [];
+            if (!user?.id || user.is_guest) return [];
             try {
                 const res = await api.get(`/api/watchlist/${user.id}/latest`);
                 return res.data || [];
@@ -38,7 +39,7 @@ export function useRecommendations() {
                 return [];
             }
         },
-        enabled: !!user?.id && isAuthenticated,
+        enabled: !!user?.id && !user.is_guest && isAuthenticated,
     });
 
     const genresKey = Array.isArray(genres) ? [...genres].sort().join(',') : '';

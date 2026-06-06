@@ -57,11 +57,17 @@ export default function AnimeGrid({
         );
     }
 
+    // Deduplicate the list using a unique property: uid, id, or mal_id, with a fallback to index
+    const uniqueAnimeList = (animes || []).filter((item, index, self) => {
+        const itemId = item.uid || item.id || item.mal_id || index;
+        return self.findIndex(a => (a.uid || a.id || a.mal_id) === itemId) === index;
+    });
+
     // Determine pagination strategy
     const isServerPaged = totalPages !== undefined && currentPage !== undefined && onPageChange !== undefined;
     const isClientPaged = pageSize !== undefined && pageSize > 0;
 
-    let displayedAnimes = animes;
+    let displayedAnimes = uniqueAnimeList;
     let activePage = 1;
     let totalPgs = 1;
 
@@ -70,10 +76,10 @@ export default function AnimeGrid({
         totalPgs = totalPages;
     } else if (isClientPaged) {
         activePage = localPage;
-        totalPgs = Math.ceil(animes.length / pageSize);
+        totalPgs = Math.ceil(uniqueAnimeList.length / pageSize);
         const startIndex = (localPage - 1) * pageSize;
         const endIndex = startIndex + pageSize;
-        displayedAnimes = animes.slice(startIndex, endIndex);
+        displayedAnimes = uniqueAnimeList.slice(startIndex, endIndex);
     }
 
     const handlePageClick = (pageNumber) => {
@@ -88,9 +94,9 @@ export default function AnimeGrid({
     return (
         <div className="flex flex-col gap-6 w-full max-w-[100vw] overflow-hidden animate-fade-in">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6 w-full">
-                {displayedAnimes.map((anime) => (
+                {displayedAnimes.map((anime, index) => (
                     <AnimePosterCard
-                        key={anime.uid || anime.id}
+                        key={anime.uid || anime.id || anime.mal_id || index}
                         anime={anime}
                         onAddToWatchlist={onAddToWatchlist}
                         promptLogin={promptLogin}

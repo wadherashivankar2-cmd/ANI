@@ -13,7 +13,7 @@ export const useColdStartPreferences = () => {
   return useQuery({
     queryKey: ['coldStartPreferences', user?.id],
     queryFn: async () => {
-      if (!isAuthenticated) {
+      if (!isAuthenticated || user?.is_guest) {
         // For guest users, return data from localStorage
         return {
           genres: JSON.parse(localStorage.getItem('guest_genres') || '[]'),
@@ -24,8 +24,8 @@ export const useColdStartPreferences = () => {
       return await getColdStartPreferences();
     },
     enabled: true, // Always enabled to handle both auth and guest cases
-    staleTime: isAuthenticated ? 5 * 60 * 1000 : 0, // 5 minutes for auth users, 0 for guests to always reflect localStorage changes
-    cacheTime: isAuthenticated ? 10 * 60 * 1000 : 0, // 10 minutes cache time for auth, 0 for guests
+    staleTime: (isAuthenticated && !user?.is_guest) ? 5 * 60 * 1000 : 0, // 5 minutes for auth users, 0 for guests to always reflect localStorage changes
+    cacheTime: (isAuthenticated && !user?.is_guest) ? 10 * 60 * 1000 : 0, // 10 minutes cache time for auth, 0 for guests
     retry: 1, // Retry once on failure
     refetchOnWindowFocus: false, // Don't refetch on window focus for preferences
   });

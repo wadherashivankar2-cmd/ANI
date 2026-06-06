@@ -143,3 +143,31 @@ class ColdStartPreference(Base):
 
     def __repr__(self):
         return f"<ColdStartPreference(id={self.id}, user_id={self.user_id})>"
+
+
+class OTP(Base):
+    """
+    OTP model — temporarily stores verification codes for authentication.
+    
+    Fields:
+        id          : Primary key, auto-incremented
+        email       : User email address (indexed for fast lookup)
+        otp         : 6-digit numeric string
+        expires_at  : Absolute expiry timestamp (timezone-aware)
+        created_at  : Timestamp of token creation (auto-set)
+    """
+
+    __tablename__ = "otps"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    email = Column(String(255), nullable=False, index=True)
+    otp = Column(String(6), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    def __repr__(self):
+        return f"<OTP(id={self.id}, email='{self.email}', code='{self.otp}', expires_at={self.expires_at})>"
