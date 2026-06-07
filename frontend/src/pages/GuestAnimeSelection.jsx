@@ -262,15 +262,9 @@ export default function GuestAnimeSelection() {
         <h1 className="text-4xl font-bold text-white mb-2">
           Select Your Favorite Anime
         </h1>
-        <p className="text-gray-400 mb-4">
+        <p className="text-gray-400">
           Search and select <span className="text-cyan-400 font-bold">exactly 2 anime</span> to get personalized recommendations
         </p>
-        <button
-          onClick={handleSkip}
-          className="text-gray-400 hover:text-cyan-400 transition-colors text-sm font-semibold underline"
-        >
-          Skip this step - We'll pick anime for you based on your genres
-        </button>
       </div>
 
       {/* SELECTED ANIME DISPLAY */}
@@ -373,6 +367,15 @@ export default function GuestAnimeSelection() {
             className="rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 px-7 py-3.5 font-bold text-white transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed disabled:transform-none shadow-[0_4px_15px_rgba(6,182,212,0.15)]"
           >
             Search
+          </button>
+        </div>
+
+        <div className="flex justify-center mt-5">
+          <button
+            onClick={handleSkip}
+            className="text-gray-400 hover:text-cyan-400 transition-colors text-sm font-semibold underline"
+          >
+            Skip this step - We'll pick anime for you based on your genres
           </button>
         </div>
  

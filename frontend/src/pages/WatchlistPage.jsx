@@ -177,9 +177,9 @@ export default function WatchlistPage() {
                 
                 <button
                   onClick={() => toggleStatus(item)}
-                  className={`w-full py-2.5 rounded-lg font-bold transition-all ${
+                  className={`w-full py-2.5 rounded-lg font-bold transition-all duration-300 ease-in-out ${
                     item.status === "to_watch" 
-                    ? "bg-green-500/10 text-green-400 border border-green-500/30 hover:bg-green-500/20" 
+                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-600 hover:text-white" 
                     : "bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20"
                   }`}
                 >

@@ -5,18 +5,19 @@ Google OAuth Token Verification
 """
 from typing import Optional
 import httpx
+import os
 
 from app.config import get_settings
 
 GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
 # 🚨 FALLBACK: The default Client ID if not defined in .env
-DEFAULT_CLIENT_ID = "831718311099-qtnuc15up73ftuu3rf5prbvveei2ojpm.apps.googleusercontent.com"
+DEFAULT_CLIENT_ID = "701571050073-f4671d78opqg9iuu920m416rdm6mria8.apps.googleusercontent.com"
 
 async def verify_google_token(id_token: str) -> Optional[dict]:
     try:
         settings = get_settings()
-        client_id = DEFAULT_CLIENT_ID
+        client_id = os.getenv("GOOGLE_CLIENT_ID") or settings.GOOGLE_CLIENT_ID or DEFAULT_CLIENT_ID
 
         async with httpx.AsyncClient() as client:
             response = await client.get(

@@ -7,6 +7,9 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 3000,
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    },
     // Proxy API requests to FastAPI during development
     proxy: {
       '/api': {

@@ -154,7 +154,7 @@ export default function GuestOnboarding() {
               type="button"
               onClick={() => handleToggle(genre.name)}
               className={`
-                group text-left p-5 rounded-2xl border transition-all duration-300 relative overflow-hidden outline-none
+                group text-left p-5 rounded-2xl border transition-all duration-300 relative overflow-hidden outline-none flex items-center gap-3
                 ${isSelected 
                   ? 'bg-gradient-to-br from-cyan-950/70 to-blue-950/60 border-cyan-400/80 shadow-[0_0_20px_rgba(6,182,212,0.35)] scale-[1.03] ring-1 ring-cyan-400/50' 
                   : 'bg-black/45 border-cyan-950 hover:border-cyan-500/40 hover:bg-cyan-950/20 hover:scale-[1.01]'
@@ -166,23 +166,28 @@ export default function GuestOnboarding() {
                 <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/5 to-purple-500/5 pointer-events-none" />
               )}
               
-              <div className="flex items-center gap-3 mb-2">
+              {/* Icon Container */}
+              <div className="text-2xl flex-shrink-0">
                 <span className={`
-                  text-2xl transition-transform duration-300 group-hover:scale-125
+                  block transition-transform duration-300 group-hover:scale-125
                   ${isSelected ? 'drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]' : ''}
                 `}>
                   {genre.icon}
                 </span>
+              </div>
+              
+              {/* Stacked Text Container */}
+              <div className="flex flex-col items-start justify-center">
                 <span className={`
-                  font-bold tracking-wide text-base transition-colors
+                  font-bold tracking-wide text-base transition-colors leading-tight
                   ${isSelected ? 'text-cyan-300' : 'text-gray-200 group-hover:text-cyan-400'}
                 `}>
                   {genre.name}
                 </span>
+                <span className="text-xs text-gray-400/85 mt-0.5 leading-normal group-hover:text-gray-300">
+                  {genre.desc}
+                </span>
               </div>
-              <p className="text-xs text-gray-400/85 leading-relaxed group-hover:text-gray-300">
-                {genre.desc}
-              </p>
 
               {/* Selection Dot */}
               <div className={`

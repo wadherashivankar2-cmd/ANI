@@ -44,6 +44,42 @@ export default function AnimePosterCard({
     const animeId = parseInt(anime.uid || anime.id);
     const isInVault = watchlist.some(item => item.anime_id === animeId);
 
+    const parseGenres = (genresData) => {
+        if (!genresData) return [];
+        
+        let rawList = [];
+        if (Array.isArray(genresData)) {
+            rawList = genresData;
+        } else if (typeof genresData === 'string') {
+            const trimmed = genresData.trim();
+            if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+                try {
+                    const normalized = trimmed.replace(/'/g, '"');
+                    const parsed = JSON.parse(normalized);
+                    if (Array.isArray(parsed)) {
+                        rawList = parsed;
+                    }
+                } catch (e) {
+                    rawList = trimmed
+                        .replace(/[\[\]']/g, '')
+                        .split(',')
+                        .map(s => s.trim())
+                        .filter(Boolean);
+                }
+            } else {
+                rawList = trimmed.split(',').map(s => s.trim()).filter(Boolean);
+            }
+        }
+        
+        return rawList.map(genre => {
+            if (typeof genre === 'string') return genre;
+            if (genre && typeof genre === 'object' && genre.name) return genre.name;
+            return null;
+        }).filter(Boolean);
+    };
+
+    const parsedGenres = parseGenres(anime.genres || anime.genre);
+
     const handleClick = () => {
         if (onClick) {
             onClick(anime);
@@ -121,28 +157,22 @@ export default function AnimePosterCard({
                         {anime.title}
                     </h3>
                     
-                    {anime.genres && (
-                        <div className="flex flex-wrap gap-2 mb-3">
-                            {typeof anime.genres === 'string' ? (
-                                <span className="px-2 py-1 bg-cyan-950/50 border border-cyan-900/50 rounded-md text-xs text-cyan-300">
-                                    {anime.genres}
+                    {parsedGenres.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                            {parsedGenres.slice(0, 3).map((genre, index) => (
+                                <span
+                                    key={genre}
+                                    className="px-2 py-0.5 text-[10px] font-medium tracking-wide text-slate-300 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
+                                >
+                                    {genre}
                                 </span>
-                            ) : Array.isArray(anime.genres) && anime.genres.length > 0 && (
-                                <>
-                                    {anime.genres.slice(0, 3).map((genre, index) => (
-                                        <span
-                                            key={index}
-                                            className="px-2 py-1 bg-cyan-950/50 border border-cyan-900/50 rounded-md text-xs text-cyan-300"
-                                        >
-                                            {typeof genre === 'string' ? genre : genre.name}
-                                        </span>
-                                    ))}
-                                    {anime.genres.length > 3 && (
-                                        <span className="px-2 py-1 bg-gray-800 rounded-md text-xs text-gray-400">
-                                            +{anime.genres.length - 3}
-                                        </span>
-                                    )}
-                                </>
+                            ))}
+                            {parsedGenres.length > 3 && (
+                                <span
+                                    className="px-2 py-0.5 text-[10px] font-medium tracking-wide text-slate-400 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
+                                >
+                                    +{parsedGenres.length - 3}
+                                </span>
                             )}
                         </div>
                     )}

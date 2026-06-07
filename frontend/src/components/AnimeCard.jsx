@@ -6,6 +6,42 @@ export default function AnimeCard({
 
   const navigate = useNavigate();
 
+  const parseGenres = (genresData) => {
+    if (!genresData) return [];
+    
+    let rawList = [];
+    if (Array.isArray(genresData)) {
+      rawList = genresData;
+    } else if (typeof genresData === 'string') {
+      const trimmed = genresData.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          const normalized = trimmed.replace(/'/g, '"');
+          const parsed = JSON.parse(normalized);
+          if (Array.isArray(parsed)) {
+            rawList = parsed;
+          }
+        } catch (e) {
+          rawList = trimmed
+            .replace(/[\[\]']/g, '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+        }
+      } else {
+        rawList = trimmed.split(',').map(s => s.trim()).filter(Boolean);
+      }
+    }
+    
+    return rawList.map(genre => {
+      if (typeof genre === 'string') return genre;
+      if (genre && typeof genre === 'object' && genre.name) return genre.name;
+      return null;
+    }).filter(Boolean);
+  };
+
+  const parsedGenres = parseGenres(anime.genres || anime.genre);
+
   return (
     <div
       onClick={() =>
@@ -52,6 +88,19 @@ export default function AnimeCard({
           {anime.title}
         </h2>
 
+        {parsedGenres.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {parsedGenres.map((genre) => (
+              <span
+                key={genre}
+                className="px-2 py-0.5 text-[10px] font-medium tracking-wide text-slate-300 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
+              >
+                {genre}
+              </span>
+            ))}
+          </div>
+        )}
+
         {anime.score && (
           <p className="mt-2 text-sm text-gray-300">
             ⭐ Score: {anime.score}
@@ -61,4 +110,4 @@ export default function AnimeCard({
       </div>
     </div>
   );
-}
+}
