@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { useWatchlistMutation } from '../hooks/useWatchlistMutation';
+import { useQueryClient } from '@tanstack/react-query';
+import { getAnimeDetails } from '../services/animeService';
+
 function SafeAnimeImage({ src, title }) {
     const [error, setError] = useState(false);
 
@@ -39,6 +42,7 @@ export default function AnimePosterCard({
     const { user } = useAuth();
     const { data: watchlist = [] } = useWatchlist();
     const { addMutation, removeMutation } = useWatchlistMutation();
+    const queryClient = useQueryClient();
     const token = localStorage.getItem('access_token');
     
     const animeId = parseInt(anime.uid || anime.id);
@@ -86,6 +90,16 @@ export default function AnimePosterCard({
         }
     };
 
+    const handlePrefetch = () => {
+        if (animeId) {
+            queryClient.prefetchQuery({
+                queryKey: ["anime-details", String(animeId)],
+                queryFn: () => getAnimeDetails(String(animeId)),
+                staleTime: 1000 * 60 * 60
+            });
+        }
+    };
+
     const handleToggleWatchlist = (e) => {
         e.stopPropagation();
         
@@ -110,6 +124,8 @@ export default function AnimePosterCard({
     return (
         <div
             onClick={handleClick}
+            onMouseEnter={handlePrefetch}
+            onFocus={handlePrefetch}
             className={`
                 bg-[#111827]/80 border border-gray-700 rounded-2xl overflow-hidden transition-all duration-300
                 hover:border-cyan-500 hover:shadow-[0_0_30px_rgba(6,182,212,0.3)] cursor-pointer
@@ -122,7 +138,7 @@ export default function AnimePosterCard({
                     
                     {anime.score && (
                         <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-sm px-3 py-1 rounded-full z-10">
-                            <span className="text-yellow-400 font-bold text-sm">
+                            <span className="text-yellow-400 font-bold text-xs sm:text-sm">
                                 ⭐ {anime.score}
                             </span>
                         </div>
@@ -131,15 +147,15 @@ export default function AnimePosterCard({
                     {!hideWatchlistButton && (
                         <button
                             onClick={handleToggleWatchlist}
-                            className={`absolute top-3 left-3 bg-black/70 backdrop-blur-sm p-2 rounded-full transition-colors z-10 ${isInVault ? 'hover:bg-red-600' : 'hover:bg-cyan-600'}`}
+                            className={`absolute top-3 left-3 bg-black/70 backdrop-blur-sm p-1.5 sm:p-2 rounded-full transition-colors z-10 ${isInVault ? 'hover:bg-red-600' : 'hover:bg-cyan-600'}`}
                             title={isInVault ? "Remove from Watchlist" : "Add to Watchlist"}
                         >
                             {isInVault ? (
-                                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                <svg className="w-4 h-4 md:w-5 md:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
                                 </svg>
                             ) : (
-                                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                <svg className="w-4 h-4 md:w-5 md:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                                 </svg>
                             )}
@@ -151,25 +167,25 @@ export default function AnimePosterCard({
                 </div>
             )}
             
-            <div className="p-4 flex flex-col justify-between h-[calc(100%-75%)]">
+            <div className="p-3 sm:p-4 flex flex-col justify-between h-[calc(100%-75%)]">
                 <div>
-                    <h3 className="text-lg font-bold text-white mb-2 line-clamp-2 hover:text-cyan-400 transition-colors">
+                    <h3 className="text-base sm:text-lg font-bold text-white mb-1.5 sm:mb-2 line-clamp-2 hover:text-cyan-400 transition-colors">
                         {anime.title}
                     </h3>
                     
                     {parsedGenres.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mt-2">
+                        <div className="flex flex-wrap gap-1 sm:gap-1.5 mt-1 sm:mt-2">
                             {parsedGenres.slice(0, 3).map((genre, index) => (
                                 <span
                                     key={genre}
-                                    className="px-2 py-0.5 text-[10px] font-medium tracking-wide text-slate-300 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
+                                    className="px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium tracking-wide text-slate-300 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
                                 >
                                     {genre}
                                 </span>
                             ))}
                             {parsedGenres.length > 3 && (
                                 <span
-                                    className="px-2 py-0.5 text-[10px] font-medium tracking-wide text-slate-400 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
+                                    className="px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium tracking-wide text-slate-400 bg-slate-800/50 border border-slate-700/40 rounded-md shadow-sm backdrop-blur-sm"
                                 >
                                     +{parsedGenres.length - 3}
                                 </span>
@@ -180,7 +196,7 @@ export default function AnimePosterCard({
 
                 {/* Custom action button at bottom of card */}
                 {renderActionButton && (
-                    <div className="mt-4">
+                    <div className="mt-3 sm:mt-4">
                         {renderActionButton(anime)}
                     </div>
                 )}

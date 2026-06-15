@@ -17,7 +17,9 @@ export default function Navbar() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  
+
+  const isGuestSession = user?.is_guest === true || user?.is_guest === 'true' || user?.username?.toLowerCase() === 'guest';
+
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -77,7 +79,7 @@ export default function Navbar() {
     { name: 'Recommended for You', path: '/recommendations', icon: '⭐' },
     { name: 'Forged for You', path: '/forged', icon: '🔥' },
     { name: 'Alchemist\'s Choice', path: '/alchemist-choice', icon: '🏆' },
-    { name: 'My Vault', path: '/watchlist', icon: '🗄️' }
+    { name: 'My Vault', path: '/vault', icon: '🗄️' }
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -89,11 +91,11 @@ export default function Navbar() {
         <div className="flex flex-col flex-1 overflow-y-auto px-4 py-6">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group mb-8 px-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600
                             flex items-center justify-center
                             group-hover:shadow-lg group-hover:shadow-cyan-500/25
                             transition-all duration-300">
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round"
                       d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
@@ -112,7 +114,7 @@ export default function Navbar() {
                 className="w-full pl-9 pr-3 py-2 bg-white/[0.04] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl text-xs text-white placeholder-gray-500 transition-all outline-none"
               />
               <span className="absolute left-3 top-2.5 text-gray-500">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </span>
@@ -164,7 +166,7 @@ export default function Navbar() {
 
         {/* User Account Footer */}
         <div className="p-4 border-t border-white/[0.06] bg-[#020617]/40">
-          {isAuthenticated ? (
+          {isAuthenticated && !isGuestSession ? (
             <div className="flex flex-col gap-3">
               <Link to="/dashboard" className="flex items-center gap-3 p-1 rounded-xl hover:bg-white/[0.04] transition-colors">
                 {user?.profile_picture ? (
@@ -190,7 +192,7 @@ export default function Navbar() {
           ) : (
             <div className="flex flex-col gap-2">
               <Link to="/login" className="w-full py-2 text-center rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/[0.04] transition-colors">
-                Login
+                Login / Sign In
               </Link>
               <Link to="/signup" className="w-full py-2.5 text-center rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-500 hover:from-cyan-500 hover:to-blue-400 shadow-md shadow-cyan-500/10 transition-all">
                 Sign Up
@@ -207,14 +209,14 @@ export default function Navbar() {
           className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/[0.04] transition-colors"
           aria-label="Open navigation menu"
         >
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className="w-6 h-6 sm:w-7 sm:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
 
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
+            <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
@@ -252,7 +254,7 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="p-1 rounded-lg text-gray-400 hover:text-white"
                 >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-6 h-6 sm:w-7 sm:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
@@ -269,7 +271,7 @@ export default function Navbar() {
                     className="w-full pl-9 pr-3 py-2.5 bg-white/[0.04] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl text-sm text-white placeholder-gray-500 outline-none"
                   />
                   <span className="absolute left-3 top-3 text-gray-500">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                   </span>
@@ -322,7 +324,7 @@ export default function Navbar() {
 
             {/* Mobile Footer */}
             <div className="pt-4 border-t border-white/[0.06]">
-              {isAuthenticated ? (
+              {isAuthenticated && !isGuestSession ? (
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center gap-3">
                     {user?.profile_picture ? (
@@ -347,7 +349,7 @@ export default function Navbar() {
               ) : (
                 <div className="flex flex-col gap-2">
                   <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="w-full py-2 text-center rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/[0.04]">
-                    Login
+                    Login / Sign In
                   </Link>
                   <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="w-full py-2.5 text-center rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-500">
                     Sign Up

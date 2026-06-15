@@ -51,7 +51,7 @@ persistQueryClient({
 // ROOT RENDER
 // -----------------------------------
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-console.log("🔍 [main.jsx] Loaded Google Client ID from environment:", googleClientId);
+//console.log("🔍 [main.jsx] Loaded Google Client ID from environment:", googleClientId);
 
 ReactDOM.createRoot(
   document.getElementById('root')

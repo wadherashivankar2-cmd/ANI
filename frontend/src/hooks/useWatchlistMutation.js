@@ -10,10 +10,10 @@ export function useWatchlistMutation() {
         onMutate: async ({ userId, anime }) => {
             // Cancel any outgoing refetches so they don't overwrite our optimistic update
             await queryClient.cancelQueries({ queryKey: ['watchlist', userId] });
-            
+
             // Snapshot the previous value
             const previousWatchlist = queryClient.getQueryData(['watchlist', userId]);
-            
+
             // Optimistically update to the new value
             queryClient.setQueryData(['watchlist', userId], (old) => {
                 const animeId = parseInt(anime.uid || anime.id);

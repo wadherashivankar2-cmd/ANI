@@ -94,7 +94,7 @@ export default function AnimeDetailsPage() {
 
     if (isLoading) {
         return (
-            <div className="max-w-6xl mx-auto p-6 grid md:grid-cols-3 gap-8">
+            <div className="w-full max-w-6xl mx-auto p-2 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 overflow-hidden">
                 {/* Left Column Skeleton */}
                 <div className="flex flex-col gap-4">
                     <Skeleton className="aspect-[3/4] w-full" variant="rectangular" />
@@ -132,9 +132,9 @@ export default function AnimeDetailsPage() {
     if (error || anime?.error) return <p className="text-center text-red-500 mt-20">Error loading anime.</p>;
 
     return (
-        <div className="max-w-6xl mx-auto p-6 grid md:grid-cols-3 gap-8">
+        <div className="w-full max-w-6xl mx-auto p-2 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 overflow-hidden">
             <div className="flex flex-col gap-4">
-                <img src={anime.image_url} alt={anime.title} className="rounded-xl shadow-lg w-full" />
+                <img src={anime.image_url} alt={anime.title} className="rounded-xl shadow-lg w-full object-cover" />
                 
                 {/* 🚨 REMOVED disabled={isProcessing} and conditional text */}
                 <button 

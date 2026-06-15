@@ -7,14 +7,13 @@ import toast from 'react-hot-toast';
 
 export default function Login() {
   const [email, setEmail] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState(1); // 1: Email input, 2: OTP verification
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
   // Grab our context functions!
-  const { updateToken, setUser, guestLogin } = useAuth();
+  const { updateToken, setUser } = useAuth();
 
   // Handle bypassing authentication to onboarding pages
   const handleGuestEntry = (e) => {
@@ -29,29 +28,13 @@ export default function Login() {
     navigate('/guest/onboarding');
   };
 
-  const handleRequestOtp = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
 
     try {
-      await api.post('/auth/otp/request', { email });
-      toast.success('OTP verification code sent to your email!');
-      setStep(2);
-    } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Failed to send OTP. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const response = await api.post('/auth/otp/verify', { email, otp });
+      const response = await api.post('/auth/login', { email, password });
       const data = response.data;
 
       // Update the global Context AND local storage instantly
@@ -62,15 +45,29 @@ export default function Login() {
       toast.success('Successfully authenticated!');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Incorrect or expired OTP code');
+      const detail = err.response?.data?.detail;
+      const errMsg = typeof detail === 'string'
+        ? detail
+        : (Array.isArray(detail) && detail[0]?.msg ? `${detail[0].loc?.join('.') || ''}: ${detail[0].msg}` : null)
+        || err.message 
+        || 'Invalid email or password';
+      setError(errMsg);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
+    console.log("🔍 [Login.jsx] Google credentialResponse:", credentialResponse);
     setIsLoading(true);
     setError('');
+
+    if (!credentialResponse?.credential) {
+      console.error("🚨 [Login.jsx] No credential received from Google");
+      setError("Failed to get Google credential. Please try again.");
+      setIsLoading(false);
+      return;
+    }
 
     try {
       const response = await api.post('/auth/google', { token: credentialResponse.credential });
@@ -104,80 +101,41 @@ export default function Login() {
           Welcome Back, Otaku!
         </h2>
         <p className="text-cyan-100/70 mt-3 text-sm sm:text-base font-medium tracking-wide">
-          {step === 1 ? 'Enter your email to receive a secure login code.' : 'Enter the 6-digit code sent to your email.'}
+          Log in to access your profile and recommendations.
         </p>
       </div>
 
-      {error && <div className="bg-red-900/50 sm:backdrop-blur-md border border-red-500/50 text-red-200 p-4 rounded-xl mb-6 text-sm">{error}</div>}
+      {error && <div className="bg-red-900/50 sm:backdrop-blur-md border border-red-500/50 text-red-200 p-4 rounded-xl mb-6 text-sm">{String(error)}</div>}
 
       <div className="relative overflow-hidden transition-all duration-500">
-        {step === 1 ? (
-          <form onSubmit={handleRequestOtp} className="space-y-4 touch-manipulation animate-fadeIn">
-            <div>
-              <label className="block text-xs font-bold text-cyan-300 tracking-wider uppercase mb-2">Email Address</label>
-              <input
-                type="email" required
-                className="block w-full p-3 bg-black/50 border border-cyan-900/50 rounded-xl focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 text-base text-white placeholder-gray-500 transition-all"
-                placeholder="your.email@example.com"
-                value={email} onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
+        <form onSubmit={handleLogin} className="space-y-4 touch-manipulation animate-fadeIn">
+          <div>
+            <label className="block text-xs font-bold text-cyan-300 tracking-wider uppercase mb-2">Email Address</label>
+            <input
+              type="email" required
+              className="block w-full p-3 bg-black/50 border border-cyan-900/50 rounded-xl focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 text-base text-white placeholder-gray-500 transition-all outline-none"
+              placeholder="your.email@example.com"
+              value={email} onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-            <button
-              type="submit" disabled={isLoading}
-              className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-3 rounded-xl font-extrabold text-base hover:from-cyan-500 hover:to-blue-500 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(6,182,212,0.5)] transform hover:scale-[1.02] touch-manipulation"
-            >
-              {isLoading ? 'Sending OTP...' : 'Send OTP'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleVerifyOtp} className="space-y-4 touch-manipulation animate-fadeIn">
-            <div>
-              <label className="block text-xs font-bold text-cyan-300 tracking-wider uppercase mb-2">Email Address</label>
-              <input
-                type="email" disabled
-                className="block w-full p-3 bg-black/30 border border-cyan-900/30 rounded-xl text-base text-gray-400 cursor-not-allowed"
-                value={email}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-cyan-300 tracking-wider uppercase mb-2">Verification Code (6-digit)</label>
-              <input
-                type="text" required pattern="\d{6}" maxLength={6}
-                inputMode="numeric"
-                className="block w-full p-3 bg-black/50 border border-cyan-900/50 rounded-xl focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 text-center text-2xl font-bold tracking-[0.5em] text-white placeholder-gray-500 transition-all"
-                placeholder="••••••"
-                value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-cyan-300 tracking-wider uppercase mb-2">Password</label>
+            <input
+              type="password" required
+              className="block w-full p-3 bg-black/50 border border-cyan-900/50 rounded-xl focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 text-base text-white placeholder-gray-500 transition-all outline-none"
+              placeholder="••••••••"
+              value={password} onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
 
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="w-1/3 bg-gray-800 border border-cyan-900/50 text-cyan-400 p-3 rounded-xl font-bold text-sm hover:bg-gray-700 transition-all"
-              >
-                Back
-              </button>
-              <button
-                type="submit" disabled={isLoading || otp.length !== 6}
-                className="flex-grow bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-3 rounded-xl font-extrabold text-base hover:from-cyan-500 hover:to-blue-500 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(6,182,212,0.5)] transform hover:scale-[1.02] touch-manipulation"
-              >
-                {isLoading ? 'Verifying...' : 'Verify & Login'}
-              </button>
-            </div>
-
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={handleRequestOtp}
-                className="text-xs text-cyan-400 font-semibold hover:text-cyan-300 underline bg-transparent border-none cursor-pointer"
-              >
-                Resend verification code
-              </button>
-            </div>
-          </form>
-        )}
+          <button
+            type="submit" disabled={isLoading}
+            className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-3 rounded-xl font-extrabold text-base hover:from-cyan-500 hover:to-blue-500 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(6,182,212,0.5)] transform hover:scale-[1.02] touch-manipulation cursor-pointer"
+          >
+            {isLoading ? 'Logging in...' : 'Log In'}
+          </button>
+        </form>
       </div>
 
       <div className="relative my-6">
@@ -186,7 +144,12 @@ export default function Login() {
       </div>
 
       <div className="flex justify-center mt-4">
-        <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} theme="filled_blue" shape="pill" />
+        <GoogleLogin
+          onSuccess={handleGoogleSuccess}
+          onError={handleGoogleError}
+          disabled={isLoading}
+          useOneTap
+        />
       </div>
 
       <div className="mt-6 text-center space-y-3">
@@ -194,11 +157,11 @@ export default function Login() {
           New to the guild? <Link to="/signup" className="text-cyan-400 font-bold hover:text-cyan-300 transition-colors">Join now!</Link>
         </p>
 
-        {/* 🟢 EXPLORE AS GUEST BUTTON ELEMENT */}
+        {/* Guest Entry */}
         <button
           type="button"
           onClick={handleGuestEntry}
-          className="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 border border-gray-600 hover:border-cyan-500/50 text-gray-300 hover:text-cyan-300 font-semibold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-lg text-sm touch-manipulation"
+          className="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 border border-gray-600 hover:border-cyan-500/50 text-gray-300 hover:text-cyan-300 font-semibold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-lg text-sm touch-manipulation cursor-pointer"
         >
           🎮 Explore as Guest
         </button>

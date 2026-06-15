@@ -24,11 +24,10 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
-    #redis_url: str = "redis://localhost:6379"
     # ─── Google OAuth ────────────────────────
-    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_ID_APP: str = ""
     GOOGLE_CLIENT_SECRET: str = None
-    REDIS_URL: str = "rediss://default:gQAAAAAAAatnAAIgcDI2OTdkOGNhYzZmNmQ0Y2E5OTg5MzJiNWM3NDM0MzI0Yw@busy-duckling-109415.upstash.io:6379"
+    REDIS_URL: str = "redis://localhost:6379"
     # ─── App ─────────────────────────────────
     FRONTEND_URL: str = "http://127.0.0.1:3000"
     BACKEND_URL: str = "http://localhost:8000"

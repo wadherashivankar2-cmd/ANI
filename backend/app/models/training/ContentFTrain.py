@@ -79,5 +79,16 @@ with open(saved_models_path / "synopsis_tfidf.pkl", "wb") as f:
 with open(saved_models_path / "anime_data.pkl", "wb") as f:
     pickle.dump(data, f)
 
+print("\nPrecomputing sparse matrices...")
+genre_matrix = genre_vectorizer.transform(data["genre_text"])
+synopsis_matrix = synopsis_tfidf.transform(data["synopsis_text"])
+
+print("Saving precomputed matrices...")
+with open(saved_models_path / "genre_matrix.pkl", "wb") as f:
+    pickle.dump(genre_matrix, f)
+
+with open(saved_models_path / "synopsis_matrix.pkl", "wb") as f:
+    pickle.dump(synopsis_matrix, f)
+
 print("\nTraining completed successfully!")
-print("Saved: genre_vectorizer.pkl, synopsis_tfidf.pkl, anime_data.pkl")
+print("Saved: genre_vectorizer.pkl, synopsis_tfidf.pkl, anime_data.pkl, genre_matrix.pkl, synopsis_matrix.pkl")

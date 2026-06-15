@@ -1,59 +1,44 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { autocompleteSearch, fullSearch } from '../services/searchService';
 import useDebounce from '../hooks/useDebounce';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import AnimeGrid from '../components/AnimeGrid';
 
 export default function SearchPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryParam = searchParams.get('q') || '';
+  const pageParam = parseInt(searchParams.get('page') || '1', 10);
   const navigate = useNavigate();
 
-  // -----------------------------------
-  // STATE
-  // -----------------------------------
-  const [query, setQuery] = useState('');
+  const LIMIT = 12;
+
+  // Controlled input query
+  const [query, setQuery] = useState(queryParam);
   const [suggestions, setSuggestions] = useState([]);
-  const [searchResults, setSearchResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  
-  const LIMIT = 12; // Adjusted to match grid col layout of 4 (multiples of 4 are better)
+
+  // Keep query input in sync with URL parameter (important for back/forward nav)
+  useEffect(() => {
+    setQuery(queryParam);
+  }, [queryParam]);
 
   // -----------------------------------
   // DEBOUNCE
   // -----------------------------------
   const debouncedQuery = useDebounce(query, 300);
-  const totalPages = Math.ceil(total / LIMIT);
 
   // -----------------------------------
-  // URL SEARCH SYNC
+  // TANSTACK QUERY SEARCH
   // -----------------------------------
-  useEffect(() => {
-    if (queryParam.trim()) {
-      setQuery(queryParam);
-      
-      const executeUrlSearch = async () => {
-        try {
-          setLoading(true);
-          setHasSearched(true);
-          const data = await fullSearch(queryParam, 1, LIMIT);
-          const finalResults = Array.isArray(data) ? data : data.results || [];
-          const finalTotal = data.total || finalResults.length;
-          setSearchResults(finalResults);
-          setTotal(finalTotal);
-          setPage(1);
-          setSuggestions([]);
-        } catch (error) {
-        } finally {
-          setLoading(false);
-        }
-      };
-      executeUrlSearch();
-    }
-  }, [queryParam]);
+  const { data, isLoading } = useQuery({
+    queryKey: ['search', queryParam, pageParam],
+    queryFn: () => fullSearch(queryParam, pageParam, LIMIT),
+    enabled: !!queryParam.trim(),
+  });
+
+  const finalResults = data ? (Array.isArray(data) ? data : data.results || []) : [];
+  const total = data ? (data.total || finalResults.length) : 0;
+  const totalPages = Math.ceil(total / LIMIT);
 
   // -----------------------------------
   // AUTOCOMPLETE
@@ -77,9 +62,8 @@ export default function SearchPage() {
   }, [debouncedQuery, queryParam]);
 
   // -----------------------------------
-  // FULL SEARCH
+  // HANDLERS
   // -----------------------------------
-  // Handle clicking on an anime to navigate to details
   const handleAnimeClick = (anime) => {
     const animeId = anime.uid || anime.id;
     if (animeId) {
@@ -87,27 +71,10 @@ export default function SearchPage() {
     }
   };
 
-  const handleSearch = async (newPage = 1, searchQuery = query) => {
+  const handleSearch = (newPage = 1, searchQuery = query) => {
     if (!searchQuery.trim()) return;
-
-    try {
-      setLoading(true);
-      setHasSearched(true);
-
-      const data = await fullSearch(searchQuery, newPage, LIMIT);
-      const finalResults = Array.isArray(data) ? data : data.results || [];
-      const finalTotal = data.total || finalResults.length;
-      const finalPage = data.page || newPage;
-
-      setSearchResults(finalResults);
-      setTotal(finalTotal);
-      setPage(finalPage);
-      setSuggestions([]);
-
-    } catch (error) {
-    } finally {
-      setLoading(false);
-    }
+    setSearchParams({ q: searchQuery, page: String(newPage) });
+    setSuggestions([]);
   };
 
   const handleKeyDown = (e) => {
@@ -186,14 +153,14 @@ export default function SearchPage() {
       </div>
 
       {/* SEARCH RESULTS */}
-      {(loading || searchResults.length > 0) && (
+      {(isLoading || finalResults.length > 0) && (
         <div className="w-full">
-          {!loading && <h2 className="text-xl font-bold text-white mb-4 animate-fade-in">Search Results</h2>}
+          {!isLoading && <h2 className="text-xl font-bold text-white mb-4 animate-fade-in">Search Results</h2>}
           <AnimeGrid
-            animes={searchResults}
-            isLoading={loading}
+            animes={finalResults}
+            isLoading={isLoading}
             onAnimeClick={handleAnimeClick}
-            currentPage={page}
+            currentPage={pageParam}
             totalPages={totalPages}
             onPageChange={handleSearch}
           />
@@ -201,7 +168,7 @@ export default function SearchPage() {
       )}
 
       {/* NO RESULTS */}
-      {!loading && hasSearched && searchResults.length === 0 && (
+      {!isLoading && !!queryParam && finalResults.length === 0 && (
         <div className="text-center py-12 animate-fade-in">
           <p className="text-gray-400 text-lg">No anime found. Try a different search term.</p>
         </div>

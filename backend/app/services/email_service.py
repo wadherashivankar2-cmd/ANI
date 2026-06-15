@@ -14,6 +14,12 @@ def send_otp_email(email: str, otp: str):
     subject = "Verify Your Email - AniDost"
     sender = settings.SMTP_USER
 
+    # Always print OTP to terminal logs for easy testing/debugging
+    print("\n" + "="*80)
+    print(f"  [DEVELOPMENT TRACE] OTP sent to: {email}")
+    print(f"  [DEVELOPMENT TRACE] OTP CODE: {otp}")
+    print("="*80 + "\n")
+
     # Sleek, dark-themed HTML email template
     html_content = f"""
     <!DOCTYPE html>

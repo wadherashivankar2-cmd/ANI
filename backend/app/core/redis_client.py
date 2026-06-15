@@ -1,18 +1,14 @@
 import redis
-import os
+from app.config import get_settings
 
-# redis_client = redis.from_url(
-#     os.getenv("REDIS_URL"),
-#     decode_responses=True
-# )
-redis_client = redis.Redis(
-    host=os.getenv("REDIS_HOST", "localhost"), 
-    port=int(os.getenv("REDIS_PORT", 6379)),
-    password=os.getenv("REDIS_PASSWORD", None), 
+settings = get_settings()
+
+redis_client = redis.from_url(
+    settings.REDIS_URL,
     socket_connect_timeout=1.0,
     socket_timeout=1.0,
-    retry=None,
-    decode_responses=True )
+    decode_responses=True
+)
 
 def test_redis_connection():
     try:
