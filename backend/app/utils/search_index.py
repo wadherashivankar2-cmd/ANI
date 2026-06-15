@@ -1,43 +1,24 @@
-# search_index.py
-
-from pathlib import Path
-import pandas as pd
 from collections import defaultdict
 
-# -----------------------------------
-# PATHS
-# -----------------------------------
-
-BASE_DIR = Path(__file__).resolve().parent
-
-anime_path = (
-    BASE_DIR.parent
-    /"models"
-    / "processed"
-    / "cleaned_animes.csv"
-)
-
-# -----------------------------------
-# LOAD DATASET
-# -----------------------------------
-
-anime_df = pd.read_csv(anime_path)
+# Import shared DataFrame
+from app.models.recommenders.shared_data import anime_df
 
 # -----------------------------------
 # CLEAN TITLES
 # -----------------------------------
 
-anime_df["clean_title"] = (
-    anime_df["title"]
-    .str.lower()
-    .str.strip()
-)
+if "clean_title" not in anime_df.columns:
+    anime_df["clean_title"] = (
+        anime_df["title"]
+        .str.lower()
+        .str.strip()
+    )
 
 # -----------------------------------
 # DROP DUPLICATES
 # -----------------------------------
 
-anime_df = anime_df.drop_duplicates(
+anime_df_unique = anime_df.drop_duplicates(
     subset=["uid"]
 ).reset_index(drop=True)
 
@@ -54,14 +35,14 @@ title_to_uid = {}
 # uid -> title
 uid_to_title = {}
 
-# prefix -> list[anime]
+# prefix -> list[uid]
 prefix_index = defaultdict(list)
 
 # -----------------------------------
 # BUILD INDEXES
 # -----------------------------------
 
-for _, row in anime_df.iterrows():
+for _, row in anime_df_unique.iterrows():
 
     anime_obj = {
         "uid": int(row["uid"]),
@@ -100,7 +81,7 @@ for _, row in anime_df.iterrows():
 
             prefix = word[:i]
 
-            prefix_index[prefix].append(anime_obj)
+            prefix_index[prefix].append(uid)
 
 # -----------------------------------
 # REMOVE DUPLICATE PREFIX ENTRIES
@@ -111,12 +92,10 @@ for prefix in prefix_index:
     seen = set()
     unique_items = []
 
-    for anime in prefix_index[prefix]:
-
-        uid = anime["uid"]
+    for uid in prefix_index[prefix]:
 
         if uid not in seen:
-            unique_items.append(anime)
+            unique_items.append(uid)
             seen.add(uid)
 
     prefix_index[prefix] = unique_items

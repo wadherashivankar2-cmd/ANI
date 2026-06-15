@@ -195,9 +195,10 @@ export default function GuestAnimeSelection() {
       localStorage.setItem('guest_recommendations', JSON.stringify(mergedRecommendations));
       localStorage.setItem('guest_recommendations_timestamp', Date.now().toString());
       localStorage.setItem('guest_selected_anime', JSON.stringify(selectedAnime));
+      localStorage.removeItem('just_signed_up');
 
       // Navigate to main dashboard/vault page
-      navigate('/vault');
+      navigate('/dashboard');
 
     } catch (error) {
       toast.dismiss('rec-loading');
@@ -243,6 +244,7 @@ export default function GuestAnimeSelection() {
       // Clear any existing recommendations to trigger skip logic in dashboard
       localStorage.setItem('guest_recommendations', JSON.stringify([]));
       localStorage.setItem('guest_selected_anime', JSON.stringify([]));
+      localStorage.removeItem('just_signed_up');
 
       toast.success('Skipped! We\'ll recommend anime based on your genres.');
       navigate('/vault');

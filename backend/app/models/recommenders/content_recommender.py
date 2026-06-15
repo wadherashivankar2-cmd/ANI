@@ -1,63 +1,23 @@
-from pathlib import Path
-import pickle
-import numpy as np
 import ast
 import re
+import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import minmax_scale
 
-# -----------------------------
-# LOAD SAVED FILES
-# -----------------------------
-
-BASE_DIR = Path(__file__).resolve().parent
-
-saved_models_path = (
-    BASE_DIR.parent
-    / "saved_models"
+# Import shared resources
+from app.models.recommenders.shared_data import (
+    data,
+    genre_matrix,
+    synopsis_matrix,
+    data_titles,
+    data_display_titles,
+    data_genres,
+    data_scores,
+    data_members,
+    data_uids,
+    uid_to_index,
+    id_to_image
 )
-
-with open(saved_models_path / "genre_vectorizer.pkl", "rb") as f:
-    genre_vectorizer = pickle.load(f)
-
-with open(saved_models_path / "synopsis_tfidf.pkl", "rb") as f:
-    synopsis_tfidf = pickle.load(f)
-
-with open(saved_models_path / "anime_data.pkl", "rb") as f:
-    data = pickle.load(f)
-    
-print("Models loaded successfully!")
-
-# -----------------------------
-# PREPARE MATRICES & CACHES
-# -----------------------------
-
-genre_matrix = genre_vectorizer.transform(data["genre_text"])
-synopsis_matrix = synopsis_tfidf.transform(data["synopsis_text"])
-uid_to_index = dict(
-    zip(
-        data["uid"],
-        data.index
-    )
-)
-
-id_to_image = dict(
-    zip(
-        data["uid"],
-        data.get(
-            "img_url",
-            [""] * len(data)
-        )
-    )
-)
-
-# Precompute lists to avoid slow pandas .iloc/index lookups in loops
-data_titles = data["title"].tolist()
-data_display_titles = data["display_title"].tolist()
-data_genres = data["genre"].tolist()
-data_scores = data["score"].astype(float).tolist()
-data_members = data["members"].astype(float).tolist()
-data_uids = data["uid"].tolist()
 
 # Precompute cleaned titles for fast duplicate checking using base franchise name delimiters
 cleaned_titles = {}

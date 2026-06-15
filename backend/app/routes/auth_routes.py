@@ -6,7 +6,7 @@ from fastapi import APIRouter, Cookie, Depends, Response, status, HTTPException,
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
-from app.database.models import User, RefreshToken, OTP
+from app.database.models import User, OTP
 from app.schemas.user_schemas import (
     UserCreate,
     UserLogin,
@@ -23,14 +23,9 @@ from app.dependencies import get_current_user, get_optional_user
 # ─── Import our new service ──────────────────
 from app.services import auth_service
 from app.auth.jwt_handler import (
-    create_access_token,
-    create_refresh_token,
-    verify_refresh_token,
-    hash_refresh_token,
     create_guest_token,
     generate_otp,
 )
-from app.auth.google_oauth import verify_google_token
 from app.services.email_service import send_otp_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -61,6 +56,36 @@ def _complete_login(user: User, db: Session, response: Response) -> TokenRespons
 
 @router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def signup(user_data: UserCreate, response: Response, db: Session = Depends(get_db)):
+    email = user_data.email.lower().strip()
+    otp_code = user_data.otp.strip()
+    
+    # Query the latest matching OTP record
+    db_otp = (
+        db.query(OTP)
+        .filter(OTP.email == email, OTP.otp == otp_code)
+        .order_by(OTP.created_at.desc())
+        .first()
+    )
+    
+    if not db_otp:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code"
+        )
+        
+    # Check if expired
+    if db_otp.expires_at < datetime.now(timezone.utc):
+        db.delete(db_otp)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code has expired"
+        )
+        
+    # Delete OTP code so it can only be used once
+    db.delete(db_otp)
+    db.commit()
+
     new_user = auth_service.register_user(db, user_data)
     return _complete_login(new_user, db, response)
 

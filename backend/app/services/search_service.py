@@ -32,13 +32,13 @@ def autocomplete_search(query: str, limit=10):
     if cached:
         return cached[:limit]
 
-    candidates = prefix_index.get(query, [])
+    candidate_uids = prefix_index.get(query, [])
 
     results = []
 
-    for anime in candidates:
-
-        if starts_with_query(anime["clean_title"], query):
+    for uid in candidate_uids:
+        anime = uid_to_anime.get(uid)
+        if anime and starts_with_query(anime["clean_title"], query):
             results.append(anime)
 
     results = remove_duplicates(results)
@@ -102,9 +102,11 @@ def search_anime(query: str, page: int = 1, limit: int = 30):
 
         candidate_pool = []
 
-        prefix_candidates = prefix_index.get(query, [])
-
-        candidate_pool.extend(prefix_candidates)
+        prefix_uids = prefix_index.get(query, [])
+        for uid in prefix_uids:
+            anime = uid_to_anime.get(uid)
+            if anime:
+                candidate_pool.append(anime)
 
         # -----------------------------------
         # CONTAINS CANDIDATES

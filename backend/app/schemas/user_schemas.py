@@ -37,6 +37,13 @@ class UserCreate(BaseModel):
         description="Password (min 8 characters)",
         examples=["StrongP@ss1"],
     )
+    otp: str = Field(
+        ...,
+        min_length=6,
+        max_length=6,
+        description="Verification code",
+        examples=["123456"],
+    )
 
 
 class UserLogin(BaseModel):

@@ -8,7 +8,6 @@ from app.limiter import limiter
 
 # 1. Database Imports
 from app.database.connection import engine, Base
-from app.models.watchlist import Watchlist
 
 # 2. Build the Tables!
 Base.metadata.create_all(bind=engine)

@@ -2,6 +2,16 @@ from pathlib import Path
 import pickle
 import numpy as np
 
+# Import lookup dictionaries from shared_data
+from app.models.recommenders.shared_data import (
+    id_to_title,
+    id_to_display_title,
+    id_to_genres,
+    id_to_score,
+    id_to_members,
+    id_to_image
+)
+
 # ----------------------------
 # PATHS
 # ----------------------------
@@ -27,65 +37,8 @@ with open(saved_models_path / "cf_mappings.pkl", "rb") as f:
 anime_to_index = mappings["anime_to_index"]
 index_to_anime = mappings["index_to_anime"]
 
-# ----------------------------
-# LOAD SHARED DATASET
-# ----------------------------
+print("Collaborative recommender models loaded successfully!")
 
-with open(saved_models_path / "anime_data.pkl", "rb") as f:
-    anime_df = pickle.load(f)
-
-print("Models loaded successfully!")
-
-# ----------------------------
-# LOOKUP DICTS
-# ----------------------------
-
-id_to_title = dict(
-    zip(
-        anime_df["uid"],
-        anime_df["title"]
-    )
-)
-
-id_to_display_title = dict(
-    zip(
-        anime_df["uid"],
-        anime_df.get(
-            "display_title",
-            anime_df["title"]
-        )
-    )
-)
-
-id_to_genres = dict(
-    zip(
-        anime_df["uid"],
-        anime_df["genre"]
-    )
-)
-
-id_to_score = dict(
-    zip(
-        anime_df["uid"],
-        anime_df["score"]
-    )
-)
-
-id_to_members = dict(
-    zip(
-        anime_df["uid"],
-        anime_df["members"]
-    )
-)
-id_to_image = dict(
-    zip(
-        anime_df["uid"],
-        anime_df.get(
-            "img_url",
-            [""] * len(anime_df)
-        )
-    )
-)
 
 # ----------------------------
 # RECOMMENDER
