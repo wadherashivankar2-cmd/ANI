@@ -1,10 +1,40 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+import json
+import math
 
 # 🚨 FIX: Import the shared limiter instance
 from app.limiter import limiter 
+
+# Custom JSON encoder to handle NaN values
+class SafeJSONEncoder(json.JSONEncoder):
+    def encode(self, obj):
+        def recursive_clean(obj):
+            if isinstance(obj, dict):
+                return {k: recursive_clean(v) for k, v in obj.items()}
+            elif isinstance(obj, list):
+                return [recursive_clean(item) for item in obj]
+            elif isinstance(obj, float) and math.isnan(obj):
+                return None
+            elif isinstance(obj, float) and math.isinf(obj):
+                return None
+            return obj
+        
+        return super().encode(recursive_clean(obj))
+
+# Custom JSONResponse that uses SafeJSONEncoder
+class SafeJSONResponse(JSONResponse):
+    def render(self, content) -> bytes:
+        return json.dumps(
+            content,
+            ensure_ascii=False,
+            allow_nan=False,
+            cls=SafeJSONEncoder,
+            indent=None
+        ).encode("utf-8") 
 
 # 1. Database Imports
 from app.database.connection import engine, Base
@@ -22,7 +52,7 @@ from app.routes.anime import router as anime_router
 from app.routes.public_routes import router as public_router
 
 # 4. App Initialization
-app = FastAPI()
+app = FastAPI(default_response_class=SafeJSONResponse)
 
 # 🚨 Tell your app to use the imported limiter
 app.state.limiter = limiter

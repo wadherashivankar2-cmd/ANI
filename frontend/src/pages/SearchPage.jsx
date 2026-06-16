@@ -8,28 +8,18 @@ import AnimeGrid from '../components/AnimeGrid';
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryParam = searchParams.get('q') || '';
-  const pageParam = parseInt(searchParams.get('page') || '1', 10);
-  const navigate = useNavigate();
-
+  const pageParam  = parseInt(searchParams.get('page') || '1', 10);
+  const navigate   = useNavigate();
   const LIMIT = 12;
 
-  // Controlled input query
-  const [query, setQuery] = useState(queryParam);
+  const [query, setQuery]           = useState(queryParam);
   const [suggestions, setSuggestions] = useState([]);
+  const [suggestOpen, setSuggestOpen]  = useState(false);
 
-  // Keep query input in sync with URL parameter (important for back/forward nav)
-  useEffect(() => {
-    setQuery(queryParam);
-  }, [queryParam]);
+  useEffect(() => { setQuery(queryParam); }, [queryParam]);
 
-  // -----------------------------------
-  // DEBOUNCE
-  // -----------------------------------
   const debouncedQuery = useDebounce(query, 300);
 
-  // -----------------------------------
-  // TANSTACK QUERY SEARCH
-  // -----------------------------------
   const { data, isLoading } = useQuery({
     queryKey: ['search', queryParam, pageParam],
     queryFn: () => fullSearch(queryParam, pageParam, LIMIT),
@@ -37,140 +27,172 @@ export default function SearchPage() {
   });
 
   const finalResults = data ? (Array.isArray(data) ? data : data.results || []) : [];
-  const total = data ? (data.total || finalResults.length) : 0;
-  const totalPages = Math.ceil(total / LIMIT);
+  const total        = data ? (data.total || finalResults.length) : 0;
+  const totalPages   = Math.ceil(total / LIMIT);
 
-  // -----------------------------------
-  // AUTOCOMPLETE
-  // -----------------------------------
   useEffect(() => {
     const fetchAutocomplete = async () => {
-      if (!debouncedQuery.trim() || debouncedQuery === queryParam) {
-        setSuggestions([]);
-        return;
-      }
-
+      if (!debouncedQuery.trim() || debouncedQuery === queryParam) { setSuggestions([]); return; }
       try {
         const data = await autocompleteSearch(debouncedQuery);
-        const resultsArray = Array.isArray(data) ? data : data.results || [];
-        setSuggestions(resultsArray);
-      } catch (error) {
-      }
+        setSuggestions(Array.isArray(data) ? data : data.results || []);
+        setSuggestOpen(true);
+      } catch { setSuggestions([]); }
     };
-
     fetchAutocomplete();
   }, [debouncedQuery, queryParam]);
 
-  // -----------------------------------
-  // HANDLERS
-  // -----------------------------------
   const handleAnimeClick = (anime) => {
     const animeId = anime.uid || anime.id;
-    if (animeId) {
-      navigate(`/anime/${animeId}`);
-    }
+    if (animeId) navigate(`/anime/${animeId}`);
   };
 
   const handleSearch = (newPage = 1, searchQuery = query) => {
     if (!searchQuery.trim()) return;
     setSearchParams({ q: searchQuery, page: String(newPage) });
     setSuggestions([]);
+    setSuggestOpen(false);
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      handleSearch(1);
-    }
-  };
+  const handleKeyDown = (e) => { if (e.key === 'Enter') handleSearch(1); };
 
   return (
-    <div className="mx-auto max-w-6xl p-6 pt-24 w-full">
-      
-      {/* HEADER */}
-      <div className="mb-8 text-center animate-fade-in">
-        <h1 className="text-4xl font-bold text-white mb-2">
-          Anime Search
-        </h1>
-        <p className="text-gray-400">
-          Search for your favorite anime and click to view details
+    <div className="page-container min-h-screen">
+
+      {/* ── Header ───────────────────────────────────────── */}
+      <div className="mb-8 animate-fade-in">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="section-accent-bar" />
+          <h1 className="text-2xl font-black text-white">Anime Search</h1>
+        </div>
+        <p className="text-sm ml-5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          Search thousands of anime titles and click to view details
         </p>
       </div>
 
-      {/* SEARCH BAR */}
+      {/* ── Search Bar ───────────────────────────────────── */}
       <div className="relative mb-8 animate-fade-in">
         <div className="flex gap-3">
+          {/* Input wrapper */}
           <div className="relative flex-1">
-            <span className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-gray-500">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+              <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+                style={{ color: 'rgba(255,255,255,0.3)' }}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </span>
             <input
               type="text"
               value={query}
-              placeholder="Search favorite anime (e.g. Naruto, Attack on Titan, Death Note)..."
-              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search for anime (e.g. Naruto, Death Note, Attack on Titan)…"
+              onChange={e => { setQuery(e.target.value); setSuggestOpen(true); }}
               onKeyDown={handleKeyDown}
-              className="w-full pl-12 pr-4 py-3.5 bg-white/[0.03] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl focus:ring-4 focus:ring-cyan-500/10 text-base text-white placeholder-gray-500 transition-all outline-none"
+              onBlur={() => setTimeout(() => setSuggestOpen(false), 150)}
+              onFocus={() => suggestions.length && setSuggestOpen(true)}
+              className="w-full pl-11 pr-4 py-4 text-sm text-white outline-none transition-all duration-300 rounded-2xl"
+              style={{
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.08)',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(124,58,237,0.3)'; }}
+              onMouseLeave={e => { if (document.activeElement !== e.currentTarget) e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}
             />
           </div>
           <button
             onClick={() => handleSearch(1)}
             disabled={!query.trim()}
-            className="rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 px-7 py-3.5 font-bold text-white transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed disabled:transform-none shadow-[0_4px_15px_rgba(6,182,212,0.15)]"
+            className="px-7 py-4 rounded-2xl font-bold text-white text-sm transition-all duration-300 flex-shrink-0"
+            style={{
+              background: query.trim() ? 'linear-gradient(135deg, #7c3aed, #6d28d9)' : 'rgba(124,58,237,0.25)',
+              boxShadow: query.trim() ? '0 4px 16px rgba(124,58,237,0.35)' : 'none',
+              cursor: query.trim() ? 'pointer' : 'not-allowed',
+            }}
+            onMouseEnter={e => { if (query.trim()) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(124,58,237,0.5)'; } }}
+            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = query.trim() ? '0 4px 16px rgba(124,58,237,0.35)' : 'none'; }}
           >
             Search
           </button>
         </div>
 
-        {/* AUTOCOMPLETE DROPDOWN */}
-        {suggestions.length > 0 && (
-          <div className="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-gray-700 bg-[#111827] shadow-xl">
+        {/* Autocomplete Dropdown */}
+        {suggestOpen && suggestions.length > 0 && (
+          <div className="absolute z-30 top-full left-0 right-0 mt-2 rounded-2xl overflow-hidden animate-slide-down"
+            style={{
+              background: 'rgba(8,8,20,0.98)',
+              border: '1px solid rgba(124,58,237,0.2)',
+              backdropFilter: 'blur(32px)',
+              boxShadow: '0 16px 48px rgba(0,0,0,0.6)',
+            }}>
             {suggestions.map((anime) => (
-              <div
+              <button
                 key={anime.uid || anime.id || anime.title}
-                onClick={() => {
-                  setQuery(anime.title);
-                  setSuggestions([]);
-                  handleSearch(1, anime.title);
-                }}
-                className="flex cursor-pointer items-center gap-3 border-b border-gray-700 p-3 transition hover:bg-gray-800"
+                onMouseDown={() => { setQuery(anime.title); handleSearch(1, anime.title); }}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left text-sm transition-all"
+                style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'rgba(124,58,237,0.1)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 {anime.image_url && (
-                  <img
-                    src={anime.image_url}
-                    alt={anime.title}
-                    className="h-14 w-10 rounded object-cover"
-                  />
+                  <img src={anime.image_url} alt={anime.title}
+                    className="h-12 w-9 rounded-lg object-cover flex-shrink-0"
+                    style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.4)' }} />
                 )}
-                <span className="text-white">
-                  {anime.title}
-                </span>
-              </div>
+                <span className="font-medium text-white/80 truncate">{anime.title}</span>
+              </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* SEARCH RESULTS */}
-      {(isLoading || finalResults.length > 0) && (
-        <div className="w-full">
-          {!isLoading && <h2 className="text-xl font-bold text-white mb-4 animate-fade-in">Search Results</h2>}
-          <AnimeGrid
-            animes={finalResults}
-            isLoading={isLoading}
-            onAnimeClick={handleAnimeClick}
-            currentPage={pageParam}
-            totalPages={totalPages}
-            onPageChange={handleSearch}
-          />
+      {/* ── Results Label ─────────────────────────────────── */}
+      {!isLoading && finalResults.length > 0 && (
+        <div className="flex items-center gap-3 mb-5 animate-fade-in">
+          <div className="section-accent-bar" />
+          <h2 className="text-base font-bold text-white">
+            Results for <span style={{ color: '#a78bfa' }}>"{queryParam}"</span>
+          </h2>
+          <span className="badge-brand text-[10px]">{total} found</span>
         </div>
       )}
 
-      {/* NO RESULTS */}
+      {/* ── Results Grid ──────────────────────────────────── */}
+      {(isLoading || finalResults.length > 0) && (
+        <AnimeGrid
+          animes={finalResults}
+          isLoading={isLoading}
+          onAnimeClick={handleAnimeClick}
+          currentPage={pageParam}
+          totalPages={totalPages}
+          onPageChange={handleSearch}
+        />
+      )}
+
+      {/* ── No Results ────────────────────────────────────── */}
       {!isLoading && !!queryParam && finalResults.length === 0 && (
-        <div className="text-center py-12 animate-fade-in">
-          <p className="text-gray-400 text-lg">No anime found. Try a different search term.</p>
+        <div className="flex flex-col items-center justify-center py-20 rounded-3xl animate-fade-in"
+          style={{ background: 'rgba(10,10,24,0.5)', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 text-3xl"
+            style={{ background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.15)' }}>
+            🔍
+          </div>
+          <h3 className="text-lg font-bold text-white mb-2">No results found</h3>
+          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
+            Try a different search term or check your spelling
+          </p>
+        </div>
+      )}
+
+      {/* ── Placeholder (no search yet) ───────────────────── */}
+      {!queryParam && !isLoading && (
+        <div className="flex flex-col items-center justify-center py-20 animate-fade-in">
+          <div className="w-20 h-20 rounded-3xl flex items-center justify-center mb-5"
+            style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.12)' }}>
+            <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}
+              style={{ color: 'rgba(167,139,250,0.4)' }}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <p className="text-sm font-semibold text-white/30">Start typing to search anime</p>
         </div>
       )}
     </div>

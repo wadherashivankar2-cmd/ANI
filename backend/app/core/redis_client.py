@@ -5,8 +5,8 @@ settings = get_settings()
 
 redis_client = redis.from_url(
     settings.REDIS_URL,
-    socket_connect_timeout=1.0,
-    socket_timeout=1.0,
+    socket_connect_timeout=0.5,
+    socket_timeout=0.5,
     decode_responses=True
 )
 
@@ -15,6 +15,6 @@ def test_redis_connection():
         redis_client.ping()
         print("Redis connected successfully!")
         return True
-    except redis.ConnectionError as e:
+    except redis.RedisError as e:
         print("Redis connection failed:", e)
         return False

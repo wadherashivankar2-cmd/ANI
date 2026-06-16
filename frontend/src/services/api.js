@@ -46,10 +46,7 @@ api.interceptors.request.use(
     const token = localStorage.getItem('access_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('Request with token:', config.url, token.substring(0, 20) + '...');
-    } else {
-      console.log('Request without token:', config.url);
-    }
+    } 
     return config;
   },
   (error) => Promise.reject(error)
