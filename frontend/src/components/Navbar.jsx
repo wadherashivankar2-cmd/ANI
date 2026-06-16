@@ -1,361 +1,465 @@
 /**
  * ──────────────────────────────────────────────
- * Navbar Component (Sidebar & Mobile Drawer)
+ * Navbar Component — Premium 2026 Sidebar
  * ──────────────────────────────────────────────
- * Responsive sidebar navigation for desktop screens,
- * collapsing into a hamburger drawer on mobile.
+ * Desktop: fixed sidebar with SVG icons, animated active indicator
+ * Mobile: slide-in drawer with backdrop blur
+ *
+ * Fixes applied:
+ *  - Icons: w-4 h-4 (was invalid w-4.5 h-4.5)
+ *  - Logout: call logout() directly (AuthContext handles redirect internally)
+ *  - Hamburger: separate searchRefs for desktop/mobile, no ref collision
+ *  - Guest links: use plain <a>-style rendering via navigate(), not btn-ghost
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { autocompleteSearch } from '../services/searchService';
 import useDebounce from '../hooks/useDebounce';
 
-export default function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+/* ── SVG Icon Components ─────────────────────────────────────────── */
+const IconHome  = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>;
+const IconStar  = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>;
+const IconFire  = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /><path strokeLinecap="round" strokeLinejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" /></svg>;
+const IconCup   = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+const IconVault = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>;
+const IconSearch = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>;
+const IconLogout = () => <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>;
+const IconMenuOpen  = () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>;
+const IconClose = () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>;
+
+const navItems = [
+  { name: 'Dashboard',          path: '/dashboard',        Icon: IconHome  },
+  { name: 'Recommended',        path: '/recommendations',  Icon: IconStar  },
+  { name: 'Forged for You',     path: '/forged',           Icon: IconFire  },
+  { name: "Alchemist's Choice", path: '/alchemist-choice', Icon: IconCup   },
+  { name: 'My Vault',           path: '/vault',            Icon: IconVault },
+];
+
+/* ── Logo Mark ───────────────────────────────────────────────────── */
+function LogoMark({ size = 'md' }) {
+  const sz   = size === 'sm' ? 'w-8 h-8'   : 'w-9 h-9';
+  const icon = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
+  return (
+    <div className={`${sz} rounded-xl flex-shrink-0 flex items-center justify-center`}
+      style={{ background: 'linear-gradient(135deg, #7c3aed, #06b6d4)', boxShadow: '0 4px 14px rgba(124,58,237,0.35)' }}>
+      <svg className={`${icon} text-white`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round"
+          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+    </div>
+  );
+}
+
+/* ── User Avatar ─────────────────────────────────────────────────── */
+function UserAvatar({ user, size = 'md' }) {
+  const sz = size === 'sm' ? 'w-8 h-8 text-xs' : 'w-9 h-9 text-sm';
+  if (user?.profile_picture) {
+    return (
+      <img src={user.profile_picture} alt={user.username}
+        className={`${sz} rounded-full object-cover`}
+        style={{ boxShadow: '0 0 0 2px rgba(124,58,237,0.4)' }} />
+    );
+  }
+  return (
+    <div className={`${sz} rounded-full flex-shrink-0 flex items-center justify-center font-bold text-white`}
+      style={{ background: 'linear-gradient(135deg, #7c3aed, #06b6d4)', boxShadow: '0 0 0 2px rgba(124,58,237,0.35)' }}>
+      {user?.username?.charAt(0)?.toUpperCase() || 'U'}
+    </div>
+  );
+}
+
+/* ── Search Box with autocomplete ────────────────────────────────── */
+function SearchBox({ onNavigate }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  const isGuestSession = user?.is_guest === true || user?.is_guest === 'true' || user?.username?.toLowerCase() === 'guest';
-
-  // Search states
-  const [searchQuery, setSearchQuery] = useState('');
+  const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
-  const debouncedQuery = useDebounce(searchQuery, 300);
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+  const debouncedQuery = useDebounce(query, 300);
 
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    await logout();
-    setLoggingOut(false);
-    navigate('/login');
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
-      setMobileMenuOpen(false);
-      setSearchQuery('');
-      setSuggestions([]);
-    }
-  };
-
-  const handleSuggestionClick = (anime) => {
-    navigate(`/anime/${anime.uid || anime.id}`);
-    setSearchQuery('');
-    setSuggestions([]);
-    setMobileMenuOpen(false);
-  };
-
-  // Autocomplete effect
   useEffect(() => {
-    const fetchAutocomplete = async () => {
-      if (!debouncedQuery.trim()) {
-        setSuggestions([]);
-        return;
-      }
-
-      try {
-        const data = await autocompleteSearch(debouncedQuery);
-        const resultsArray = Array.isArray(data) ? data : data.results || [];
-        setSuggestions(resultsArray);
-      } catch (error) {
-        setSuggestions([]);
-      }
-    };
-
-    fetchAutocomplete();
+    if (!debouncedQuery.trim()) { setSuggestions([]); return; }
+    autocompleteSearch(debouncedQuery)
+      .then(data => setSuggestions(Array.isArray(data) ? data : data.results || []))
+      .catch(() => setSuggestions([]));
   }, [debouncedQuery]);
 
-  // Close mobile sidebar on route change
   useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
+    const handler = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
-  const navItems = [
-    { name: 'Dashboard', path: '/dashboard', icon: '🏠' },
-    { name: 'Recommended for You', path: '/recommendations', icon: '⭐' },
-    { name: 'Forged for You', path: '/forged', icon: '🔥' },
-    { name: 'Alchemist\'s Choice', path: '/alchemist-choice', icon: '🏆' },
-    { name: 'My Vault', path: '/vault', icon: '🗄️' }
-  ];
+  const submit = (q = query) => {
+    if (!q.trim()) return;
+    navigate(`/search?q=${encodeURIComponent(q)}`);
+    setQuery('');
+    setSuggestions([]);
+    setOpen(false);
+    onNavigate?.();
+  };
 
+  return (
+    <div ref={containerRef} className="relative">
+      <form onSubmit={e => { e.preventDefault(); submit(); }} className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          style={{ color: 'rgba(255,255,255,0.25)' }}>
+          <IconSearch />
+        </span>
+        <input
+          type="text"
+          value={query}
+          onChange={e => { setQuery(e.target.value); setOpen(true); }}
+          placeholder="Search anime…"
+          className="w-full pl-9 pr-3 py-2.5 text-xs text-white outline-none rounded-xl transition-all"
+          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
+          onFocus={e => {
+            e.target.style.background = 'rgba(255,255,255,0.07)';
+            e.target.style.borderColor = 'rgba(124,58,237,0.4)';
+            e.target.style.boxShadow = '0 0 0 3px rgba(124,58,237,0.1)';
+            if (suggestions.length) setOpen(true);
+          }}
+          onBlur={e => {
+            e.target.style.background = 'rgba(255,255,255,0.04)';
+            e.target.style.borderColor = 'rgba(255,255,255,0.07)';
+            e.target.style.boxShadow = 'none';
+          }}
+        />
+      </form>
+
+      {open && suggestions.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1.5 rounded-xl overflow-hidden z-50"
+          style={{
+            background: 'rgba(8, 8, 20, 0.98)',
+            border: '1px solid rgba(124,58,237,0.2)',
+            backdropFilter: 'blur(32px)',
+            boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
+          }}>
+          {suggestions.slice(0, 5).map((anime) => (
+            <button
+              key={anime.uid || anime.id || anime.title}
+              onMouseDown={() => { submit(anime.title); }}
+              className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors"
+              style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(124,58,237,0.1)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              {anime.image_url && (
+                <img src={anime.image_url} alt={anime.title}
+                  className="h-10 w-7 rounded object-cover flex-shrink-0" />
+              )}
+              <span className="text-xs font-medium truncate" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                {anime.title}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Nav Link ─────────────────────────────────────────────────────── */
+function NavItem({ item, active, onClick }) {
+  return (
+    <Link
+      to={item.path}
+      onClick={onClick}
+      className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group"
+      style={active ? {
+        background: 'linear-gradient(90deg, rgba(124,58,237,0.18) 0%, rgba(124,58,237,0.05) 100%)',
+        borderLeft: '3px solid #7c3aed',
+        color: 'white',
+      } : {
+        borderLeft: '3px solid transparent',
+        color: 'rgba(255,255,255,0.38)',
+      }}
+      onMouseEnter={e => { if (!active) e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; }}
+      onMouseLeave={e => { if (!active) e.currentTarget.style.color = 'rgba(255,255,255,0.38)'; }}
+    >
+      <item.Icon />
+      <span className={`text-sm truncate ${active ? 'font-semibold' : 'font-medium'}`}>{item.name}</span>
+      {active && <div className="ml-auto w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#a78bfa' }} />}
+    </Link>
+  );
+}
+
+/* ── User Section ────────────────────────────────────────────────── */
+function UserSection({ user, isAuthenticated, isGuest, onLinkClick, onLogout }) {
+  if (isAuthenticated && !isGuest) {
+    return (
+      <div className="flex flex-col gap-2">
+        {/* Profile row */}
+        <Link to="/dashboard" onClick={onLinkClick}
+          className="flex items-center gap-3 p-2.5 rounded-xl transition-all"
+          style={{ color: 'rgba(255,255,255,0.7)' }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>
+          <UserAvatar user={user} />
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm font-semibold text-white truncate">{user?.username}</span>
+            <span className="text-[9px] font-bold tracking-[0.18em] uppercase"
+              style={{ color: 'rgba(167,139,250,0.55)' }}>Otaku Guild</span>
+          </div>
+        </Link>
+
+        {/* Logout button */}
+        <button
+          onClick={onLogout}
+          className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all duration-200"
+          style={{ color: 'rgba(255,255,255,0.38)', border: '1px solid rgba(255,255,255,0.07)' }}
+          onMouseEnter={e => {
+            e.currentTarget.style.background = 'rgba(239,68,68,0.1)';
+            e.currentTarget.style.borderColor = 'rgba(239,68,68,0.25)';
+            e.currentTarget.style.color = '#f87171';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.background = 'transparent';
+            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)';
+            e.currentTarget.style.color = 'rgba(255,255,255,0.38)';
+          }}
+        >
+          <IconLogout />
+          Log Out
+        </button>
+      </div>
+    );
+  }
+
+  // Guest or unauthenticated
+  return (
+    <div className="flex flex-col gap-2.5">
+      {isGuest && (
+        <div className="px-3 py-1.5 rounded-lg text-center text-[10px] font-semibold"
+          style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.15)', color: 'rgba(253,211,77,0.6)' }}>
+          🎮 Guest Session
+        </div>
+      )}
+      <Link
+        to="/login"
+        onClick={onLinkClick}
+        className="block w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-center transition-all duration-200"
+        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)', color: 'rgba(255,255,255,0.6)' }}
+        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.09)'; e.currentTarget.style.color = 'white'; }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
+      >
+        Sign In
+      </Link>
+      <Link
+        to="/signup"
+        onClick={onLinkClick}
+        className="block w-full py-2.5 px-4 rounded-xl text-xs font-bold text-center text-white transition-all duration-200"
+        style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)', boxShadow: '0 4px 14px rgba(124,58,237,0.3)' }}
+        onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(124,58,237,0.5)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+        onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 4px 14px rgba(124,58,237,0.3)'; e.currentTarget.style.transform = 'translateY(0)'; }}
+      >
+        Create Account
+      </Link>
+    </div>
+  );
+}
+
+/* ── Main Navbar ─────────────────────────────────────────────────── */
+export default function Navbar() {
+  const { user, isAuthenticated, logout } = useAuth();
+  const location = useLocation();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const isGuest = user?.is_guest === true || user?.is_guest === 'true' || user?.username?.toLowerCase() === 'guest';
   const isActive = (path) => location.pathname === path;
+
+  // Close drawer on route change
+  useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
+
+  // Prevent body scroll when drawer is open
+  useEffect(() => {
+    document.body.style.overflow = drawerOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [drawerOpen]);
+
+  // AuthContext.logout already does window.location.href = '/login' internally
+  const handleLogout = () => {
+    setDrawerOpen(false);
+    logout();
+  };
+
+  const closeDrawer = () => setDrawerOpen(false);
+
+  const sidebarContent = (onItemClick) => (
+    <>
+      {/* Logo */}
+      <Link to="/" onClick={onItemClick}
+        className="flex items-center gap-3 px-3 py-2 mb-5 rounded-xl transition-all"
+        onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
+        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+        <LogoMark />
+        <div>
+          <span className="text-base font-black tracking-tight"
+            style={{ background: 'linear-gradient(135deg, #a78bfa, #22d3ee)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            ANIDost
+          </span>
+          <div className="text-[9px] font-bold tracking-[0.2em] uppercase mt-0.5"
+            style={{ color: 'rgba(255,255,255,0.2)' }}>Anime Platform</div>
+        </div>
+      </Link>
+
+      {/* Search */}
+      <div className="mb-4 px-1">
+        <SearchBox onNavigate={onItemClick} />
+      </div>
+
+      {/* Nav label */}
+      <div className="px-4 mb-1.5">
+        <span className="text-[9px] font-bold tracking-[0.22em] uppercase"
+          style={{ color: 'rgba(255,255,255,0.18)' }}>Menu</span>
+      </div>
+
+      {/* Nav Items */}
+      <nav className="flex flex-col gap-0.5">
+        {navItems.map(item => (
+          <NavItem
+            key={item.path}
+            item={item}
+            active={isActive(item.path)}
+            onClick={onItemClick}
+          />
+        ))}
+      </nav>
+    </>
+  );
 
   return (
     <>
-      {/* ─── DESKTOP SIDEBAR ─── */}
-      <aside className="fixed top-0 left-0 bottom-0 w-64 bg-[#030712]/90 backdrop-blur-xl border-r border-white/[0.06] flex flex-col justify-between z-50 hidden md:flex">
-        <div className="flex flex-col flex-1 overflow-y-auto px-4 py-6">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group mb-8 px-2">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600
-                            flex items-center justify-center
-                            group-hover:shadow-lg group-hover:shadow-cyan-500/25
-                            transition-all duration-300">
-              <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round"
-                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <span className="text-xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">ANIDost</span>
-          </Link>
-
-          {/* Search Box */}
-          <div className="relative mb-6 px-2">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search anime..."
-                className="w-full pl-9 pr-3 py-2 bg-white/[0.04] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl text-xs text-white placeholder-gray-500 transition-all outline-none"
-              />
-              <span className="absolute left-3 top-2.5 text-gray-500">
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </span>
-            </form>
-
-            {/* Suggestions */}
-            {suggestions.length > 0 && (
-              <div className="absolute top-full left-0 w-80 mt-2 overflow-hidden rounded-xl border border-gray-800 bg-[#0b0f19]/95 backdrop-blur-xl shadow-2xl z-50">
-                {suggestions.slice(0, 5).map((anime) => (
-                  <div
-                    key={anime.uid || anime.id || anime.title}
-                    onClick={() => handleSuggestionClick(anime)}
-                    className="flex cursor-pointer items-center gap-3.5 border-b border-white/[0.04] p-3 transition hover:bg-white/[0.06] last:border-0"
-                  >
-                    {anime.image_url && (
-                      <img
-                        src={anime.image_url}
-                        alt={anime.title}
-                        className="h-16 w-12 rounded-lg object-cover shadow-md"
-                      />
-                    )}
-                    <span className="text-sm font-bold text-white truncate">
-                      {anime.title}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="space-y-1.5 flex-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm group ${
-                  isActive(item.path)
-                    ? 'bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border-l-4 border-cyan-500 text-cyan-400 font-bold shadow-[inset_4px_0_12px_rgba(6,182,212,0.05)]'
-                    : 'text-gray-400 hover:text-white hover:bg-white/[0.04] border-l-4 border-transparent'
-                }`}
-              >
-                <span className="text-lg group-hover:scale-110 transition-transform">{item.icon}</span>
-                <span>{item.name}</span>
-              </Link>
-            ))}
-          </nav>
+      {/* ══ DESKTOP SIDEBAR ══════════════════════════════════════════ */}
+      <aside
+        className="fixed top-0 left-0 bottom-0 w-64 hidden md:flex flex-col z-50"
+        style={{
+          background: 'rgba(5, 5, 16, 0.94)',
+          borderRight: '1px solid rgba(255,255,255,0.05)',
+          backdropFilter: 'blur(32px)',
+          WebkitBackdropFilter: 'blur(32px)',
+        }}
+      >
+        <div className="flex flex-col flex-1 overflow-y-auto px-3 py-5 gap-1 sidebar-scroll">
+          {sidebarContent(undefined)}
         </div>
 
-        {/* User Account Footer */}
-        <div className="p-4 border-t border-white/[0.06] bg-[#020617]/40">
-          {isAuthenticated && !isGuestSession ? (
-            <div className="flex flex-col gap-3">
-              <Link to="/dashboard" className="flex items-center gap-3 p-1 rounded-xl hover:bg-white/[0.04] transition-colors">
-                {user?.profile_picture ? (
-                  <img src={user.profile_picture} alt={user.username} className="w-9 h-9 rounded-full ring-2 ring-cyan-500/30" />
-                ) : (
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
-                    {user?.username?.charAt(0)?.toUpperCase() || 'U'}
-                  </div>
-                )}
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-semibold text-white truncate">{user?.username}</span>
-                  <span className="text-[10px] text-gray-500 uppercase tracking-wider">Otaku Guild</span>
-                </div>
-              </Link>
-              <button
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="w-full py-2.5 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-200"
-              >
-                {loggingOut ? 'Logging out...' : '🚪 Logout'}
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Link to="/login" className="w-full py-2 text-center rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/[0.04] transition-colors">
-                Login / Sign In
-              </Link>
-              <Link to="/signup" className="w-full py-2.5 text-center rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-500 hover:from-cyan-500 hover:to-blue-400 shadow-md shadow-cyan-500/10 transition-all">
-                Sign Up
-              </Link>
-            </div>
-          )}
+        {/* User section */}
+        <div className="px-4 py-4" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          <UserSection
+            user={user}
+            isAuthenticated={isAuthenticated}
+            isGuest={isGuest}
+            onLinkClick={undefined}
+            onLogout={handleLogout}
+          />
         </div>
       </aside>
 
-      {/* ─── MOBILE TOP BAR ─── */}
-      <header className="fixed top-0 left-0 right-0 h-16 bg-[#030712]/95 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between px-4 z-40 md:hidden">
+      {/* ══ MOBILE TOP BAR ═══════════════════════════════════════════ */}
+      <header
+        className="fixed top-0 left-0 right-0 h-16 flex items-center justify-between px-4 z-40 md:hidden"
+        style={{
+          background: 'rgba(4, 4, 15, 0.95)',
+          borderBottom: '1px solid rgba(255,255,255,0.05)',
+          backdropFilter: 'blur(24px)',
+          WebkitBackdropFilter: 'blur(24px)',
+        }}
+      >
+        {/* Hamburger — FIX: use type="button" to avoid form submit conflicts */}
         <button
-          onClick={() => setMobileMenuOpen(true)}
-          className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/[0.04] transition-colors"
+          type="button"
+          onClick={() => setDrawerOpen(true)}
           aria-label="Open navigation menu"
+          aria-expanded={drawerOpen}
+          className="flex items-center justify-center w-10 h-10 rounded-xl transition-all"
+          style={{ color: 'rgba(255,255,255,0.55)' }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; e.currentTarget.style.color = 'white'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.55)'; }}
         >
-          <svg className="w-6 h-6 sm:w-7 sm:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+          <IconMenuOpen />
         </button>
 
+        {/* Logo */}
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
-            <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <span className="text-lg font-bold text-white">ANIDost</span>
+          <LogoMark size="sm" />
+          <span className="text-base font-black tracking-tight"
+            style={{ background: 'linear-gradient(135deg, #a78bfa, #22d3ee)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            ANIDost
+          </span>
         </Link>
 
+        {/* Right: avatar or empty placeholder */}
         <div className="w-10 h-10 flex items-center justify-center">
           {isAuthenticated && (
             <Link to="/dashboard">
-              {user?.profile_picture ? (
-                <img src={user.profile_picture} alt={user.username} className="w-7 h-7 rounded-full" />
-              ) : (
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white">
-                  {user?.username?.charAt(0)?.toUpperCase()}
-                </div>
-              )}
+              <UserAvatar user={user} size="sm" />
             </Link>
           )}
         </div>
       </header>
 
-      {/* ─── MOBILE DRAWER (HAMBURGER MENU) ─── */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          {/* Overlay click catcher */}
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+      {/* ══ MOBILE DRAWER ════════════════════════════════════════════ */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0"
+            style={{ background: 'rgba(4,4,15,0.8)', backdropFilter: 'blur(6px)' }}
+            onClick={closeDrawer}
+            aria-hidden="true"
+          />
 
-          {/* Drawer body */}
-          <div className="relative w-72 max-w-[80vw] h-full bg-[#030712] border-r border-white/[0.08] p-6 flex flex-col justify-between shadow-2xl">
-            <div>
-              {/* Close Button */}
-              <div className="flex justify-between items-center mb-6">
-                <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Guild Navigation</span>
-                <button
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1 rounded-lg text-gray-400 hover:text-white"
-                >
-                  <svg className="w-6 h-6 sm:w-7 sm:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Mobile Search inside Drawer */}
-              <div className="relative mb-6">
-                <form onSubmit={handleSearchSubmit} className="relative">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search anime..."
-                    className="w-full pl-9 pr-3 py-2.5 bg-white/[0.04] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl text-sm text-white placeholder-gray-500 outline-none"
-                  />
-                  <span className="absolute left-3 top-3 text-gray-500">
-                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                  </span>
-                </form>
-
-                {/* Suggestions */}
-                {suggestions.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-2 overflow-hidden rounded-xl border border-gray-800 bg-[#0b0f19]/95 backdrop-blur-xl shadow-2xl z-50">
-                    {suggestions.slice(0, 5).map((anime) => (
-                      <div
-                        key={anime.uid || anime.id || anime.title}
-                        onClick={() => handleSuggestionClick(anime)}
-                        className="flex cursor-pointer items-center gap-3.5 border-b border-white/[0.04] p-3 transition hover:bg-white/[0.06] last:border-0"
-                      >
-                        {anime.image_url && (
-                          <img
-                            src={anime.image_url}
-                            alt={anime.title}
-                            className="h-16 w-12 rounded-lg object-cover shadow-md"
-                          />
-                        )}
-                        <span className="text-sm font-bold text-white truncate">
-                          {anime.title}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Mobile Navigation List */}
-              <nav className="space-y-1.5">
-                {navItems.map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm ${
-                      isActive(item.path)
-                        ? 'bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border-l-4 border-cyan-500 text-cyan-400 font-bold'
-                        : 'text-gray-400 hover:text-white hover:bg-white/[0.04] border-l-4 border-transparent'
-                    }`}
-                  >
-                    <span>{item.icon}</span>
-                    <span>{item.name}</span>
-                  </Link>
-                ))}
-              </nav>
+          {/* Panel */}
+          <div
+            className="relative flex flex-col w-72 max-w-[85vw] h-full animate-slide-in-left"
+            style={{
+              background: 'rgba(6, 6, 18, 0.99)',
+              borderRight: '1px solid rgba(124,58,237,0.15)',
+              backdropFilter: 'blur(40px)',
+              WebkitBackdropFilter: 'blur(40px)',
+              boxShadow: '8px 0 40px rgba(0,0,0,0.7)',
+            }}
+          >
+            {/* Drawer header */}
+            <div className="flex items-center justify-between px-5 py-4 flex-shrink-0"
+              style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <Link to="/" onClick={closeDrawer} className="flex items-center gap-2.5">
+                <LogoMark size="sm" />
+                <span className="text-base font-black"
+                  style={{ background: 'linear-gradient(135deg, #a78bfa, #22d3ee)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  ANIDost
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={closeDrawer}
+                className="flex items-center justify-center w-8 h-8 rounded-xl transition-all"
+                style={{ color: 'rgba(255,255,255,0.4)' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; e.currentTarget.style.color = 'white'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
+              >
+                <IconClose />
+              </button>
             </div>
 
-            {/* Mobile Footer */}
-            <div className="pt-4 border-t border-white/[0.06]">
-              {isAuthenticated && !isGuestSession ? (
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3">
-                    {user?.profile_picture ? (
-                      <img src={user.profile_picture} alt={user.username} className="w-8 h-8 rounded-full" />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white">
-                        {user?.username?.charAt(0)?.toUpperCase()}
-                      </div>
-                    )}
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-semibold text-white truncate">{user?.username}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
-                    disabled={loggingOut}
-                    className="w-full py-2.5 text-center rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-red-500/10 transition-colors"
-                  >
-                    Logout
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="w-full py-2 text-center rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/[0.04]">
-                    Login / Sign In
-                  </Link>
-                  <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="w-full py-2.5 text-center rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-500">
-                    Sign Up
-                  </Link>
-                </div>
-              )}
+            {/* Scrollable content */}
+            <div className="flex flex-col flex-1 overflow-y-auto px-4 py-4 gap-1 sidebar-scroll">
+              {sidebarContent(closeDrawer)}
+            </div>
+
+            {/* User section */}
+            <div className="px-4 py-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+              <UserSection
+                user={user}
+                isAuthenticated={isAuthenticated}
+                isGuest={isGuest}
+                onLinkClick={closeDrawer}
+                onLogout={handleLogout}
+              />
             </div>
           </div>
         </div>

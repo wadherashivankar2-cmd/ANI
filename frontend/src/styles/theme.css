@@ -1,59 +1,108 @@
-/* src/styles/theme.css */
-/* Dark theme background and base typography */
-html, body {
-  margin: 0;
-  padding: 0;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  background-color: #030712; /* Slate-900 */
-  color: #e5e7eb; /* Gray-200 */
-  min-height: 100vh;
-  overflow-x: hidden;
+/* src/styles/theme.css
+   CSS Custom Properties — Single source of truth for design tokens.
+   These vars are consumed by both Tailwind utility classes and plain CSS. */
+
+:root {
+  /* ── Typography ─────────────────────────────────────────────── */
+  --font-sans:    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+
+  /* ── Brand Colors ───────────────────────────────────────────── */
+  --brand-300:    #c4b5fd;
+  --brand-400:    #a78bfa;
+  --brand-500:    #8b5cf6;
+  --brand-600:    #7c3aed;
+  --brand-700:    #6d28d9;
+
+  /* ── Accent Colors ──────────────────────────────────────────── */
+  --accent-300:   #67e8f9;
+  --accent-400:   #22d3ee;
+  --accent-500:   #06b6d4;
+  --accent-600:   #0891b2;
+
+  /* ── Surface Colors ─────────────────────────────────────────── */
+  --surface-800:  #0f0f22;
+  --surface-900:  #08081a;
+  --surface-950:  #04040f;
+
+  /* ── Semantic Colors ────────────────────────────────────────── */
+  --success:      #10b981;
+  --warning:      #f59e0b;
+  --danger:       #ef4444;
+  --info:         #06b6d4;
+
+  /* ── Glass System ───────────────────────────────────────────── */
+  --glass-1:      rgba(255, 255, 255, 0.03);
+  --glass-2:      rgba(255, 255, 255, 0.06);
+  --glass-3:      rgba(255, 255, 255, 0.10);
+  --glass-border: rgba(255, 255, 255, 0.07);
+
+  /* ── Elevation Shadows ──────────────────────────────────────── */
+  --shadow-sm:    0 2px 8px rgba(0,0,0,0.35);
+  --shadow-md:    0 4px 24px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.6);
+  --shadow-lg:    0 12px 48px rgba(0,0,0,0.65);
+  --shadow-xl:    0 25px 80px rgba(0,0,0,0.8);
+
+  /* ── Glow Shadows ───────────────────────────────────────────── */
+  --glow-brand:   0 0 40px rgba(124, 58, 237, 0.35);
+  --glow-accent:  0 0 40px rgba(6, 182, 212, 0.35);
+  --glow-success: 0 0 30px rgba(16, 185, 129, 0.3);
+  --glow-danger:  0 0 30px rgba(239, 68, 68, 0.3);
+
+  /* ── Transition Easings ─────────────────────────────────────── */
+  --spring:       cubic-bezier(0.16, 1, 0.3, 1);
+  --smooth:       cubic-bezier(0.4, 0, 0.2, 1);
+  --sharp:        cubic-bezier(0.4, 0, 0.6, 1);
+
+  /* ── Border Radius ──────────────────────────────────────────── */
+  --radius-sm:    0.5rem;
+  --radius-md:    0.75rem;
+  --radius-lg:    1rem;
+  --radius-xl:    1.25rem;
+  --radius-2xl:   1.5rem;
+  --radius-full:  9999px;
+
+  /* ── Z-Index Scale ──────────────────────────────────────────── */
+  --z-sidebar:    50;
+  --z-header:     40;
+  --z-dropdown:   60;
+  --z-modal:      70;
+  --z-toast:      80;
 }
 
-/* Glassmorphism utility */
+/* ── Legacy class aliases (keep for backward compat) ─────────────── */
 .glass {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 1rem;
+  background: var(--glass-1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
 }
 
-/* Gradient button utility */
 .btn-gradient {
-  background: linear-gradient(to right, #06b6d4, #7c3aed, #3b82f6);
+  background: linear-gradient(135deg, var(--brand-600), var(--accent-500));
   color: #fff;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform 0.25s var(--spring), box-shadow 0.25s;
 }
 .btn-gradient:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(6, 182, 212, 0.3);
+  box-shadow: var(--glow-brand);
 }
 
-/* Scrollbar styling for dark mode */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(6, 182, 212, 0.4);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(6, 182, 212, 0.6);
+.card-shadow {
+  box-shadow: var(--shadow-md);
 }
 
-/* Fade-in animation */
+/* ── Fade-in animation ───────────────────────────────────────────── */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: translateY(0); }
 }
-.animate-fade-in { animation: fadeIn 0.6s ease-out forwards; }
+.animate-fade-in { animation: fadeIn 0.5s var(--spring) both; }
 
-/* Shadow utilities for cards */
-.card-shadow {
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+/* ── Scoped scrollbar (sidebar / drawers) ────────────────────────── */
+.sidebar-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 58, 237, 0.3) transparent;
 }

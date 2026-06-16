@@ -1,3 +1,4 @@
+import math
 from rapidfuzz import fuzz
 
 from app.utils.search_index import prefix_index, uid_to_anime
@@ -14,6 +15,13 @@ from app.services.cache_service import (
     get_auto_cache,
     set_auto_cache
 )
+
+
+def clean_nan(value):
+    """Convert NaN values to None for JSON serialization."""
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    return value
 
 
 # -----------------------------------
@@ -45,7 +53,7 @@ def autocomplete_search(query: str, limit=10):
 
     results = sorted(
         results,
-        key=lambda x: x.get("members", 0),
+        key=lambda x: clean_nan(x.get("members")) or 0,
         reverse=True
     )
 
@@ -187,8 +195,8 @@ def search_anime(query: str, page: int = 1, limit: int = 30):
             results,
             key=lambda x: (
                 x.get("match_score", 0),
-                x.get("members", 0),
-                x.get("score", 0)
+                clean_nan(x.get("members")) or 0,
+                clean_nan(x.get("score")) or 0
             ),
             reverse=True
         )
@@ -213,7 +221,7 @@ def search_anime(query: str, page: int = 1, limit: int = 30):
     # -----------------------------------
     # RESPONSE
     # -----------------------------------
-
+   
     return {
         "page": page,
         "limit": limit,
@@ -223,8 +231,8 @@ def search_anime(query: str, page: int = 1, limit: int = 30):
                 "uid": anime["uid"],
                 "title": anime["title"],
                 "image_url": anime["image_url"],
-                "score": anime["score"],
-                "members": anime["members"]
+                "score": clean_nan(anime.get("score")),
+                "members": clean_nan(anime.get("members"))
             }
             for anime in paginated
         ]
