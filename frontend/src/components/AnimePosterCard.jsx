@@ -136,23 +136,23 @@ export default function AnimePosterCard({
   return (
     <div
       onClick={handleClick}
-      onMouseEnter={(e) => {
-        handlePrefetch();
-        e.currentTarget.style.borderColor = 'rgba(124,58,237,0.35)';
-        e.currentTarget.style.boxShadow = '0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(124,58,237,0.2)';
-        e.currentTarget.style.transform = 'translateY(-4px)';
-      }}
+      onMouseEnter={handlePrefetch}
       onFocus={handlePrefetch}
-      onMouseLeave={e => {
-        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)';
-        e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.4)';
-        e.currentTarget.style.transform = 'translateY(0)';
-      }}
       className={`group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 ${customClass}`}
       style={{
         background: 'rgba(12, 12, 28, 0.8)',
         border: '1px solid rgba(255,255,255,0.06)',
         boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
+      }}
+      onMouseEnter={e => {
+        e.currentTarget.style.borderColor = 'rgba(124,58,237,0.35)';
+        e.currentTarget.style.boxShadow = '0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(124,58,237,0.2)';
+        e.currentTarget.style.transform = 'translateY(-4px)';
+      }}
+      onMouseLeave={e => {
+        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)';
+        e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.4)';
+        e.currentTarget.style.transform = 'translateY(0)';
       }}
     >
       {/* ── Poster Image Area ───────────────────────────────── */}
