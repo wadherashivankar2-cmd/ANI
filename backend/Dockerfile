@@ -4,7 +4,7 @@
 # ─────────────────────────────────────────────────────────────
 
 # ── Stage 1: Dependency builder ───────────────────────────────
-FROM python:3.11-slim AS builder
+FROM python:3.12-slim AS builder
 
 # System deps needed to compile psycopg2-binary & cryptography
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -22,7 +22,7 @@ RUN pip install --upgrade pip \
 
 
 # ── Stage 2: Runtime image ────────────────────────────────────
-FROM python:3.11-slim AS runtime
+FROM python:3.12-slim AS runtime
 
 # Runtime system libs for psycopg2 (just libpq, no build tools)
 RUN apt-get update && apt-get install -y --no-install-recommends \
