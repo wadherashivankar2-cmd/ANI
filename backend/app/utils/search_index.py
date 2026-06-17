@@ -29,12 +29,6 @@ anime_df_unique = anime_df.drop_duplicates(
 # uid -> full row
 uid_to_anime = {}
 
-# clean_title -> uid
-title_to_uid = {}
-
-# uid -> title
-uid_to_title = {}
-
 # prefix -> list[uid]
 prefix_index = defaultdict(list)
 
@@ -47,10 +41,12 @@ for _, row in anime_df_unique.iterrows():
     anime_obj = {
         "uid": int(row["uid"]),
         "title": row["title"],
+        "display_title": row.get("display_title", row["title"]),
         "clean_title": row["clean_title"],
         "image_url": row.get("img_url", ""),
         "score": float(row.get("score", 0)),
-        "members": int(row.get("members", 0))
+        "members": int(row.get("members", 0)),
+        "genre": row.get("genre", "")
     }
 
     uid = anime_obj["uid"]
@@ -61,10 +57,6 @@ for _, row in anime_df_unique.iterrows():
     # -----------------------------
 
     uid_to_anime[uid] = anime_obj
-
-    uid_to_title[uid] = anime_obj["title"]
-
-    title_to_uid[clean_title] = uid
 
     # -----------------------------
     # PREFIX INDEX
@@ -101,6 +93,43 @@ for prefix in prefix_index:
     prefix_index[prefix] = unique_items
 
 # -----------------------------------
+# INDEX MAPPINGS (for matrix operations)
+# -----------------------------------
+
+uid_to_index = {uid: idx for idx, uid in enumerate(sorted(uid_to_anime.keys()))}
+index_to_uid = {idx: uid for uid, idx in uid_to_index.items()}
+
+# -----------------------------------
+# ADDITIONAL LOOKUP DICTIONARIES (for compatibility with recommenders)
+# -----------------------------------
+
+id_to_title = {uid: anime_obj["title"] for uid, anime_obj in uid_to_anime.items()}
+id_to_display_title = {}
+id_to_genres = {}
+id_to_score = {uid: anime_obj["score"] for uid, anime_obj in uid_to_anime.items()}
+id_to_members = {uid: anime_obj["members"] for uid, anime_obj in uid_to_anime.items()}
+id_to_image = {uid: anime_obj["image_url"] for uid, anime_obj in uid_to_anime.items()}
+
+# Get genres and display_title from original dataframe
+for uid in uid_to_anime.keys():
+    row = anime_df[anime_df["uid"] == uid]
+    if not row.empty:
+        id_to_genres[uid] = row.iloc[0]["genre"]
+        id_to_display_title[uid] = row.iloc[0].get("display_title", row.iloc[0]["title"])
+
+# -----------------------------------
+# LISTS (for compatibility with content recommender)
+# -----------------------------------
+
+sorted_uids = sorted(uid_to_anime.keys())
+data_titles = [uid_to_anime[uid]["title"] for uid in sorted_uids]
+data_display_titles = [id_to_display_title[uid] for uid in sorted_uids]
+data_genres = [id_to_genres[uid] for uid in sorted_uids]
+data_scores = [uid_to_anime[uid]["score"] for uid in sorted_uids]
+data_members = [uid_to_anime[uid]["members"] for uid in sorted_uids]
+data_uids = sorted_uids
+
+# -----------------------------------
 # DEBUG INFO
 # -----------------------------------
 
@@ -116,15 +145,9 @@ if __name__ == "__main__":
     print("\n----- UID TO ANIME -----\n")
     print(uid_to_anime.get(5114))
 
-    print("\n----- TITLE TO UID -----\n")
-    print(title_to_uid.get("naruto"))
-
-    print("\n----- UID TO TITLE -----\n")
-    print(uid_to_title.get(20))
-
     print("\n----- PREFIX SEARCH -----\n")
 
     nar_results = prefix_index.get("nar", [])
 
     for anime in nar_results[:5]:
-        print(anime["title"])
+        print(uid_to_anime[anime]['title'])

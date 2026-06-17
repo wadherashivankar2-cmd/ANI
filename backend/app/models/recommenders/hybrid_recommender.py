@@ -77,9 +77,8 @@ def recommend_hybrid(
                 "uid": anime_uid,
                 "title": anime.get("title", ""),
                 "genres": anime.get("genres", ""),
-                "score": anime.get("score", 0),
                 "image_url": anime.get("image_url", ""),
-                "final_score": round(anime.get("similarity", 0), 3)
+                "final_score": anime.get("final_score", 0.0)
             })
 
         return fallback_results[:top_k]
@@ -121,8 +120,8 @@ def recommend_hybrid(
             "uid": anime_uid,
             "title": anime.get("title", ""),
             "genres": anime.get("genres", ""),
-            "score": anime.get("score", 0),
-            "image_url": anime.get("image_url", "")
+            "image_url": anime.get("image_url", ""),
+            "final_score": 0.0
         }
 
     # ----------------------------
@@ -144,8 +143,8 @@ def recommend_hybrid(
                 "uid": anime_uid,
                 "title": anime.get("title", ""),
                 "genres": anime.get("genres", ""),
-                "score": anime.get("score", 0),
-                "image_url": anime.get("image_url", "")
+                "image_url": anime.get("image_url", ""),
+                "final_score": 0.0
             }
 
     # ----------------------------
@@ -220,9 +219,8 @@ def recommend_hybrid(
             "uid": anime_uid,
             "title": meta["title"],
             "genres": meta["genres"],
-            "score": meta["score"],
-            "final_score": round(final_score, 3),
-            "image_url": meta.get("image_url", "")
+            "image_url": meta.get("image_url", ""),
+            "final_score": final_score
         }
 
     # ----------------------------

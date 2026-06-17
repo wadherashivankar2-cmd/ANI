@@ -2,13 +2,11 @@ from pathlib import Path
 import pickle
 import numpy as np
 
-# Import lookup dictionaries from shared_data
-from app.models.recommenders.shared_data import (
-    id_to_title,
+# Import lookup dictionaries from search_index
+from app.utils.search_index import (
     id_to_display_title,
     id_to_genres,
     id_to_score,
-    id_to_members,
     id_to_image
 )
 

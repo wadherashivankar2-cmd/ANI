@@ -9,6 +9,10 @@ from app.models.recommenders.shared_data import (
     data,
     genre_matrix,
     synopsis_matrix,
+)
+
+# Import lookup dictionaries and lists from search_index
+from app.utils.search_index import (
     data_titles,
     data_display_titles,
     data_genres,
@@ -102,10 +106,9 @@ def recommend_content(uid, top_n=10):
                 
         score = boosted_sim[idx]
         anime_score = data_scores[idx]
-        members = data_members[idx]
         
         # Popularity score using log scale (max members ~2.5M -> log10 ~6.4)
-        pop_score = min(1.0, np.log10(members + 1) / 6.5)
+        pop_score = min(1.0, np.log10(data_members[idx] + 1) / 6.5)
         
         final_score = score * 0.5 + (anime_score / 10) * 0.3 + pop_score * 0.2
         
@@ -114,8 +117,6 @@ def recommend_content(uid, top_n=10):
             "title": data_titles[idx],
             "display_title": data_display_titles[idx],
             "genre": data_genres[idx],
-            "score": anime_score,
-            "members": members,
             "similarity": display_sim[idx], # store unboosted display similarity
             "final_score": final_score,
             "clean_title": cand_clean
@@ -241,3 +242,11 @@ if __name__ == "__main__":
 
     for anime in recommendations:
         print(anime)
+
+
+
+
+
+
+
+
