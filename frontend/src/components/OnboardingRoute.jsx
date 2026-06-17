@@ -14,49 +14,94 @@ export default function OnboardingRoute({ children }) {
   const { data: preferences, isLoading: prefLoading } = useColdStartPreferences();
   const location = useLocation();
 
+  // Wait for auth to resolve before making any routing decisions
   if (authLoading) {
     return <PageLoader />;
   }
 
-  // 1. If authenticated as a registered user (non-guest)
+  // Guest routes require authentication (unauthenticated visitors)
+  if (location.pathname.startsWith('/guest/') && !isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // ─── 1. Registered (non-guest) authenticated user ───────────────────
   if (isAuthenticated && !user?.is_guest) {
+    // Wait for preferences to load before making onboarding decisions
     if (prefLoading) {
       return <PageLoader />;
     }
 
-    const hasGenres = (preferences?.genres && preferences.genres.length > 0) || JSON.parse(localStorage.getItem('guest_genres') || '[]').length > 0;
+    const hasGenres =
+      (preferences?.genres && preferences.genres.length > 0) ||
+      JSON.parse(localStorage.getItem('guest_genres') || '[]').length > 0;
     const hasAnimes = preferences?.animes && preferences.animes.length > 0;
 
-    // If fully onboarding (both genres and anime configured), prevent re-onboarding
+    // ✅ Fully onboarded — both genres & anime are set
     if (hasGenres && hasAnimes) {
-      return <Navigate to="/dashboard" replace />;
+      if (location.pathname.startsWith('/guest/')) {
+        // Prevent re-onboarding: send back to app
+        return <Navigate to="/dashboard" replace />;
+      }
+      return children;
     }
 
-    // If they selected genres but not anime, redirect them from onboarding to anime-selection
-    if (hasGenres && !hasAnimes && location.pathname === '/guest/onboarding') {
-      return <Navigate to="/guest/anime-selection" replace />;
+    // 🚫 No genres yet — must complete genre step first
+    if (!hasGenres) {
+      if (location.pathname !== '/guest/onboarding') {
+        // Redirect to onboarding (including from /dashboard)
+        return <Navigate to="/guest/onboarding" replace />;
+      }
+      // They're already on /guest/onboarding — let them in
+      return children;
+    }
+
+    // 🎭 Has genres but no anime picks yet
+    if (hasGenres && !hasAnimes) {
+      if (location.pathname === '/guest/onboarding') {
+        // Skip past genre step since it's already done
+        return <Navigate to="/guest/anime-selection" replace />;
+      }
+      // Allow /guest/anime-selection or any other route
+      return children;
     }
   }
 
-  // 2. If exploring as a guest
+  // ─── 2. Guest user ───────────────────────────────────────────────────
   if (isAuthenticated && user?.is_guest) {
     const hasCompletedOnboarding = localStorage.getItem('guest_selected_anime') !== null;
     const hasGenres = localStorage.getItem('guest_genres') !== null;
 
+    // ✅ HIGHEST PRIORITY: fully completed onboarding.
+    // Check this BEFORE hasGenres — otherwise manually deleting guest_genres
+    // from DevTools causes an infinite loop between /dashboard ↔ /guest/onboarding.
     if (hasCompletedOnboarding) {
-      return <Navigate to="/dashboard" replace />;
+      if (location.pathname.startsWith('/guest/')) {
+        // Kick them out of guest routes back to the app
+        return <Navigate to="/dashboard" replace />;
+      }
+      // On /dashboard or any app route — let them through
+      return children;
     }
 
-    if (hasGenres && !hasCompletedOnboarding && location.pathname === '/guest/onboarding') {
+    // No genres picked yet — force to onboarding (unless already there)
+    if (!hasGenres && location.pathname !== '/guest/onboarding') {
+      return <Navigate to="/guest/onboarding" replace />;
+    }
+
+    // Has genres, hasn't picked anime — skip genre step
+    if (hasGenres && location.pathname === '/guest/onboarding') {
       return <Navigate to="/guest/anime-selection" replace />;
     }
   }
 
-  // 3. Prevent accessing anime selection directly if genres have not been chosen
+  // ─── 3. Guard: block direct access to anime-selection without genres ─
   if (location.pathname === '/guest/anime-selection') {
-    const genres = (isAuthenticated && !user?.is_guest)
-      ? (preferences?.genres && preferences.genres.length > 0 ? preferences.genres : JSON.parse(localStorage.getItem('guest_genres') || '[]'))
-      : JSON.parse(localStorage.getItem('guest_genres') || '[]');
+    const genres =
+      isAuthenticated && !user?.is_guest
+        ? preferences?.genres && preferences.genres.length > 0
+          ? preferences.genres
+          : JSON.parse(localStorage.getItem('guest_genres') || '[]')
+        : JSON.parse(localStorage.getItem('guest_genres') || '[]');
 
     if (genres.length === 0) {
       return <Navigate to="/guest/onboarding" replace />;

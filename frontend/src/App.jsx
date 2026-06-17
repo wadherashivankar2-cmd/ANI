@@ -54,7 +54,7 @@ function App() {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const location = useLocation();
 
-  const hideNavbarRoutes = ['/login', '/signup', '/guest/onboarding', '/'];
+  const hideNavbarRoutes = ['/login', '/signup', '/guest/onboarding', '/guest/anime-selection', '/'];
   const shouldShowNavbar = !hideNavbarRoutes.includes(location.pathname);
 
   return (
@@ -115,7 +115,7 @@ function App() {
               <Route path="/signup"   element={<Signup />} />
 
               {/* Protected App Routes */}
-              <Route path="/dashboard"        element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path="/dashboard"        element={<ProtectedRoute><OnboardingRoute><Dashboard /></OnboardingRoute></ProtectedRoute>} />
               <Route path="/vault"            element={<ProtectedRoute><WatchlistPage /></ProtectedRoute>} />
               <Route path="/search"           element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
               <Route path="/recommendations"  element={<ProtectedRoute><RecommendationsPage /></ProtectedRoute>} />
@@ -128,7 +128,6 @@ function App() {
 
               {/* Guest Onboarding */}
               <Route path="/guest/onboarding"     element={<OnboardingRoute><GuestOnboarding /></OnboardingRoute>} />
-              <Route path="/guest/dashboard"      element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/guest/anime-selection" element={<OnboardingRoute><GuestAnimeSelection /></OnboardingRoute>} />
 
               {/* Anime Detail */}

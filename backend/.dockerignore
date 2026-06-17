@@ -1,0 +1,45 @@
+# ── Python cache ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ───────────────────────────────────────
+venv/
+env/
+.env/
+.venv/
+
+# ── Tests & coverage ──────────────────────────────────────────
+app/tests/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── IDE / OS ───────────────────────────────────────────────────
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+
+# ── Logs ──────────────────────────────────────────────────────
+*.log
+uvicorn.log
+
+# ── Secrets — NEVER bake into the image ───────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Git ────────────────────────────────────────────────────────
+.git/
+.gitignore
+
+# ── DB files (use real DB in prod) ────────────────────────────
+*.db
+*.sqlite3
+
+# ── Alembic local dev artefacts ───────────────────────────────
+alembic.ini

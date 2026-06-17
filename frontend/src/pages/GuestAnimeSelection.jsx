@@ -256,7 +256,7 @@ export default function GuestAnimeSelection() {
       localStorage.setItem('guest_selected_anime', JSON.stringify([]));
       localStorage.removeItem('just_signed_up');
       toast.success("Skipped! We'll recommend anime based on your genres.");
-      navigate('/vault');
+      navigate('/dashboard');
     } catch (err) {
       toast.error(err.message || 'Failed to skip');
     }

@@ -31,5 +31,17 @@ httpx==0.27.2
 requests==2.32.5
 redis==7.4.0
 
+# Rate limiting (used in app/main.py and app/limiter.py)
+slowapi==0.1.9
+
+# Search (used in app/services/search_service.py)
+rapidfuzz==3.9.7
+
+# ML / Recommender system
+# (used in app/models/recommenders/)
+numpy==1.26.4
+scikit-learn==1.5.2
+pandas==2.2.3
+
 # CORS
 # (included in FastAPI/Starlette)

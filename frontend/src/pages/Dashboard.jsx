@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import toast from 'react-hot-toast';
@@ -107,14 +107,6 @@ export default function Dashboard() {
     const itemId = item.uid || item.id || item.mal_id || index;
     return self.findIndex(a => (a.uid || a.id || a.mal_id) === itemId) === index;
   }) : [];
-
-  useEffect(() => {
-    if (!loadingPreferences && genres.length === 0) {
-      const isGuest = user?.is_guest;
-      const justSignedUp = localStorage.getItem('just_signed_up') === 'true';
-      if (isGuest || justSignedUp) navigate('/guest/onboarding');
-    }
-  }, [loadingPreferences, genres, user, navigate]);
 
   const promptLogin = (reason) => { setModalReason(reason); setIsModalOpen(true); };
 
