@@ -7,7 +7,8 @@ import json
 import math
 
 # 🚨 FIX: Import the shared limiter instance
-from app.limiter import limiter 
+from app.limiter import limiter
+from app.config import get_settings 
 
 # Custom JSON encoder to handle NaN values
 class SafeJSONEncoder(json.JSONEncoder):
@@ -59,15 +60,10 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # 5. CORS Middleware
-# 🚨 FIX: Added 127.0.0.1 to the allowed origins list, and expanded to support port 3001
+settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001",
-    ],
+    allow_origins=[settings.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
