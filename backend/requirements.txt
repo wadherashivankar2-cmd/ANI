@@ -35,13 +35,13 @@ redis==7.4.0
 slowapi==0.1.9
 
 # Search (used in app/services/search_service.py)
-rapidfuzz==3.9.7
+rapidfuzz==3.14.5
 
 # ML / Recommender system
 # (used in app/models/recommenders/)
-numpy==1.26.4
-scikit-learn==1.5.2
-pandas==2.2.3
+numpy==2.3.5
+scikit-learn==1.8.0
+pandas==3.0.1
 
 # CORS
 # (included in FastAPI/Starlette)
