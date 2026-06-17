@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import AnimeCard from '../components/AnimeCard';
 import { useAuth } from '../context/AuthContext';
 import { useWatchlist } from '../hooks/useWatchlist';
+import { useWatchlistMutation } from '../hooks/useWatchlistMutation';
 import api from '../services/api';
 
 /* ── Stat Card ───────────────────────────────────────────────────── */
@@ -85,6 +86,16 @@ export default function WatchlistPage() {
   const { data: watchlist = [], isLoading: loading } = useWatchlist();
   const [activeTab, setActiveTab] = useState('to_watch');
   const { user } = useAuth();
+  const { removeMutation } = useWatchlistMutation();
+
+  const handleRemove = (e, item) => {
+    e.stopPropagation(); // don't navigate into the anime
+    if (!user || user.is_guest || !user.id) {
+      toast.error('You need to log in to manage your vault!');
+      return;
+    }
+    removeMutation.mutate({ userId: user.id, animeId: item.anime_id });
+  };
 
   const toggleStatus = async (item) => {
     if (!user || user.is_guest || !user.id) {
@@ -212,7 +223,40 @@ export default function WatchlistPage() {
             const fixedAnimeForCard = { ...item, id: item.anime_id, uid: item.anime_id, mal_id: item.anime_id };
             return (
               <div key={fixedAnimeForCard.uid} className="flex flex-col gap-2.5">
-                <AnimeCard anime={fixedAnimeForCard} />
+
+                {/* Card + remove (−) button overlay */}
+                <div className="relative group/card">
+                  <AnimeCard anime={fixedAnimeForCard} />
+
+                  {/* ── Remove (−) button ── */}
+                  <button
+                    onClick={(e) => handleRemove(e, item)}
+                    title="Remove from Vault"
+                    className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center
+                               opacity-0 group-hover/card:opacity-100 transition-all duration-200
+                               hover:scale-110 active:scale-95 z-10"
+                    style={{
+                      background: 'rgba(239,68,68,0.15)',
+                      border: '1px solid rgba(239,68,68,0.35)',
+                      color: '#f87171',
+                      backdropFilter: 'blur(4px)',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = 'rgba(239,68,68,0.35)';
+                      e.currentTarget.style.borderColor = 'rgba(239,68,68,0.7)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = 'rgba(239,68,68,0.15)';
+                      e.currentTarget.style.borderColor = 'rgba(239,68,68,0.35)';
+                    }}
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* ── Status toggle button ── */}
                 <button
                   onClick={() => toggleStatus(item)}
                   className="w-full py-3 rounded-xl text-xs font-bold transition-all duration-300 flex items-center justify-center gap-2"

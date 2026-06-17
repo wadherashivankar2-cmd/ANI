@@ -1,0 +1,24 @@
+# ── Dependencies (re-installed during build) ──────────────────
+node_modules/
+
+# ── Build output (generated during build) ─────────────────────
+dist/
+
+# ── IDE / OS ───────────────────────────────────────────────────
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# ── Secrets — NEVER bake into the image ───────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Git ────────────────────────────────────────────────────────
+.git/
+.gitignore
+
+# ── Logs ──────────────────────────────────────────────────────
+*.log
+npm-debug.log*
