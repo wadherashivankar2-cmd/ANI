@@ -1,183 +1,197 @@
-# 🔐 AuthFlow — Modern Authentication System
+# 🌌 ANIDost — Advanced Anime Vault & Deep Personalization Hub
 
-A production-ready authentication system built with **FastAPI**, **React**, **Tailwind CSS**, and **PostgreSQL**.
+⚡ **The Ultimate Full-Stack Ecosystem for Trackers & Otakus** ⚡
 
-## ✨ Features
-
-- **JWT Authentication** — Stateless token-based auth with configurable expiration
-- **Google OAuth** — "Continue with Google" one-click sign-in
-- **bcrypt Password Hashing** — Industry-standard security via passlib
-- **Protected Routes** — Client-side route guards with redirect preservation
-- **Optional Auth** — Endpoints that work for both guests and logged-in users
-- **Modern UI** — Glassmorphism, animations, dark theme, fully responsive
-- **Modular Architecture** — Clean separation for easy feature extension
+![Backend-FastAPI](https://img.shields.io/badge/Backend-FastAPI_v0.110+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Frontend-React](https://img.shields.io/badge/Frontend-React_v18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Build-Vite](https://img.shields.io/badge/Compiler-Vite_Next-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![TanStack-Query](https://img.shields.io/badge/Client_Cache-TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)
+![Database-Supabase](https://img.shields.io/badge/Cloud_Database-Supabase_Postgres-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Cache-Redis](https://img.shields.io/badge/Memory_Cache-Upstash_Redis-FF4438?style=for-the-badge&logo=redis&logoColor=white)
 
 ---
 
-## 📁 Project Structure
+## 📖 Project Overview & Engineering Introduction
 
-```
+> [!NOTE]
+> **ARCHITECTURAL MISSION**
+> Modern media tracking platforms frequently suffer from **discovery fatigue** and **sluggish data synchronization**. Users are often forced to wade through generic, unpersonalized homepages, while tracking modifications (like moving an entry from a watch list to a completed archive) are bottlenecked by sequential database round-trips that introduce noticeable user-interface latency. 
+
+**ANIDost** solves these architectural flaws by introducing a high-performance, asynchronous anime tracking and discovery ecosystem. The core philosophy of the platform centers around providing an immediate, highly personalized user experience from the very first interaction. By decoupling the presentation layer from heavy cloud database transactions, ANIDost balances real-time performance with deep user personalization.
+
+The client application features a responsive, dark glassmorphic interface built to optimize screen real estate. It features global analytics trackers, interactive sliders, custom carousels, and independent state-driven dashboards tailored to both anonymous visitors and authenticated power-users.
+
+---
+
+## 🧠 Architectural Theory & System Deep-Dive
+
+To support thousands of simultaneous actions without degrading platform speed, ANIDost implements a **Dual-Layer Caching Topology** paired with a scalable data persistence layer:
+
+### 🔷 1. Client-Side State & Cache Hydration (TanStack Query)
+To eradicate redundant network overhead and eliminate jarring loading spinners, the frontend utilizes **TanStack Query (React Query)** as its asynchronous state-management engine.
+- **Stale-While-Revalidate (SWR):** TanStack Query intelligently caches API responses (such as the watchlist or recommendation arrays) locally. When a user navigates between views, cached data is rendered instantly, while a background fetch ensures the UI silently updates if server data has changed.
+- **Optimistic UI Mutation Machine:** When a user clicks *Mark as Completed*, TanStack Query immediately updates the client cache directly, instantly incrementing the *Completed* dashboard card counter and updating the tracking button state (`O(1)` perceived latency).
+
+> [!IMPORTANT]
+> **TRANSACTIONAL FAULT ROLLBACKS**
+> If the underlying Axios HTTP request to the FastAPI server fails, TanStack Query catches the exception, fires a targeted visual toast notification (`Network error. Reverted changes.`), and automatically rolls the client cache back to its exact previous source-of-truth state.
+
+### 🔷 2. High-Speed Backend Memory Caching (Upstash Serverless Redis)
+Traditional database text queries rely on heavy relational operations like SQL `LIKE` statements, which force a sequential table scan across thousands of database rows, leading to severe latency bottlenecks. 
+- **In-Memory Prefix Search Indexing:** On application startup, the FastAPI backend processes raw catalog data, mapping **15,850+ unique anime titles** into **54,953 high-speed string search prefixes**, caching this lookup index in an ultra-low latency Upstash Serverless Redis layer.
+- **Optimized Search Caching:** Implemented a Redis-backed search caching layer that stores search prefixes and their corresponding results. Repeated searches are served directly from cache, significantly reducing database load and improving response times from database-bound lookups to single-digit milliseconds for cached queries.
+- **Global Feed Caching:** Heavy aggregations, such as the *Trending Now* dashboard slider, are processed intermittently and cached in Redis, preventing repetitive calculation loops on every single user request.
+
+### 🔷 3. Persistent Core Storage & Auth Engine (Supabase Cloud PostgreSQL)
+While TanStack Query and Redis govern transient speed, **Supabase** serves as the immutable relational foundation of the platform.
+- **Relational Database Integrity:** Running a cloud-hosted PostgreSQL instance, Supabase safely stores persistent user schema records, active watchlist tables, multi-dimensional genre preference vectors, and verified history tables.
+- **Frictionless Social Provisioning:** The backend maps native frontend Google OAuth tokens directly into the Supabase security layer, allowing instant user profile creation and session verification without writing custom database bridges.
+
+### 🔷 4. Hybrid Recommendation Matrices & Dual-Token Security
+- **Onboarding Seed Pipeline:** New accounts and anonymous guest sessions pass through an initial onboarding gateway requiring a **3-genre affinity selection**. This feeds immediate structural input parameters into the discovery pipeline.
+- **Forged for You Engine:** An advanced, algorithmically weighted suggestion compiler running cross-references against both your genre settings and global watch histories.
+
+> [!TIP]
+> **SECURITY BOUNDARIES**
+> Authenticated member state is isolated using short-lived Access Tokens (30-minute expiration boundaries) coupled with secure long-lived Refresh Token processing loops, keeping access boundaries completely secure. Traditional registration pathways use an automatic backend SMTP configuration layout to securely deliver random OTP (One-Time Password) confirmation codes via email, validating user accounts instantly.
+
+---
+
+## 📁 Project Directory Structure
+
+```text
 ML_pro/
 ├── backend/
 │   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py              # FastAPI app entry point
-│   │   ├── config.py            # Environment settings (pydantic-settings)
-│   │   ├── dependencies.py      # Auth dependencies (required & optional)
+│   │   ├── main.py             # App initialization, global CORS policies, & core APIRouter bindings
+│   │   ├── config.py           # Infrastructure settings (Supabase, Upstash Redis, SMTP App Credentials)
+│   │   ├── dependencies.py     # Session injection guards (Guest contexts vs. Access/Refresh Token scopes)
 │   │   ├── auth/
-│   │   │   ├── jwt_handler.py   # JWT creation & verification
-│   │   │   ├── password.py      # bcrypt hashing utilities
-│   │   │   └── google_oauth.py  # Google token verification
+│   │   │   ├── jwt_handler.py  # Asymmetric dual-token sign, parsing, and automated expiration logic
+│   │   │   ├── password.py     # Multi-layered bcrypt credential cryptography contexts via Passlib
+│   │   │   └── google_oauth.py # Google Cloud account integrity verification pipelines
 │   │   ├── database/
-│   │   │   ├── connection.py    # SQLAlchemy engine & session
-│   │   │   └── models.py       # User ORM model
+│   │   │   ├── connection.py   # Cloud PostgreSQL connection engine initialization
+│   │   │   └── models.py       # User tables, Vault states, Onboarding profiles, & Relation mappings
 │   │   ├── routes/
-│   │   │   └── auth_routes.py   # All auth API endpoints
+│   │   │   ├── auth_routes.py  # Registration, Session Login, Google social processing, and OTP handshakes
+│   │   │   ├── vault_routes.py # Vault collection management (Plan to Watch / Completed transitions)
+│   │   │   └── rec_routes.py   # Hybrid engines (Forged, Alchemist, Onboarding seed compilers)
 │   │   └── schemas/
-│   │       └── user_schemas.py  # Pydantic request/response models
-│   ├── .env.example
-│   └── requirements.txt
+│   │       └── user_schemas.py # Direct Pydantic validation structures (Data Transfer Objects)
+│   ├── requirements.txt
+│   └── .env
 ├── frontend/
 │   ├── src/
-│   │   ├── main.jsx             # React entry point
-│   │   ├── App.jsx              # Root component & routing
-│   │   ├── index.css            # Global styles & Tailwind
+│   │   ├── main.jsx            # DOM compiler mount interface
+│   │   ├── App.jsx             # View router tree & global route protection wrappers
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx  # Global auth state management
+│   │   │   └── AuthContext.jsx # Global security tracking context (Dual Token & Guest token lifecycle)
 │   │   ├── services/
-│   │   │   ├── api.js           # Axios client with interceptors
-│   │   │   └── auth.js          # Auth API service functions
+│   │   │   ├── api.js          # Unified Axios instances with optimistic fault-reversion interceptors
+│   │   │   └── auth.js         # Abstracted backend endpoint API maps
 │   │   ├── components/
-│   │   │   ├── Navbar.jsx       # Auth-aware navigation bar
-│   │   │   ├── ProtectedRoute.jsx
-│   │   │   └── GoogleButton.jsx # Google Sign-In button
+│   │   │   ├── Navbar.jsx      # Dynamic navigation layer exhibiting context-specific state
+│   │   │   ├── ProtectedRoute.jsx # Structural page blocking logic
+│   │   │   └── GoogleButton.jsx # Unified social authentication interaction interface
 │   │   └── pages/
-│   │       ├── Home.jsx         # Landing page
-│   │       ├── Login.jsx        # Login form
-│   │       ├── Signup.jsx       # Registration form
-│   │       └── Dashboard.jsx    # Protected dashboard
-│   ├── .env.example
+│   │       ├── Home.jsx        # Glassmorphic entry interface
+│   │       ├── Onboarding.jsx  # 3-Genre selection workspace (Cold-start initializer)
+│   │       ├── Login.jsx       # Standard credential verification workflow
+│   │       ├── Signup.jsx      # Email validation wrapper with live OTP entry layout
+│   │       └── Dashboard.jsx   # Personalized Anime Vault and recommendation panels
 │   ├── package.json
-│   ├── vite.config.js
-│   ├── tailwind.config.js
-│   └── postcss.config.js
+│   └── .env
 └── README.md
-```
 
----
+🔌 Unified API Routing Interface
+🔐 Authentication, Validation, & Guest Control
+🟢 POST /api/auth/signup
 
-## 🚀 Setup Instructions
+Description: Provisions profile records and dispatches transaction verification OTP.
 
-### Prerequisites
+Security Context: Public (None).
 
-- **Python 3.10+** — [python.org](https://python.org)
-- **Node.js 18+** — [nodejs.org](https://nodejs.org)
-- **PostgreSQL 14+** — [postgresql.org](https://postgresql.org)
+🟢 POST /api/auth/verify-otp
 
-### 1. Database Setup
+Description: Validates target register code token to activate account boundaries.
 
-```sql
--- Open psql or pgAdmin and run:
-CREATE DATABASE auth_db;
-```
+Security Context: Public (None).
 
-### 2. Backend Setup
+🟢 POST /api/auth/login
 
-```bash
-# Navigate to the backend directory
-cd backend
+Description: Traditional credential handshake; issues standard secure dual-token pairings.
 
-# Create a virtual environment
-python -m venv venv
+Security Context: Access + Refresh Tokens.
 
-# Activate it
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
+🟢 POST /api/auth/google
 
-# Install dependencies
-pip install -r requirements.txt
+Description: Validates incoming Google social authentication payloads and provisions credentials.
 
-# Create your .env file from the template
-copy .env.example .env    # Windows
-# cp .env.example .env    # macOS/Linux
+Security Context: Access + Refresh Tokens.
 
-# Edit .env with your database credentials and JWT secret
-# Generate a JWT secret: python -c "import secrets; print(secrets.token_hex(32))"
+🔵 GET /api/auth/me
 
-# Start the backend server
-uvicorn app.main:app --reload --port 8000
-```
+Description: Hydrates frontend application layouts with verified active profile records.
 
-The API docs will be available at: **http://localhost:8000/docs**
+Security Context: Requires valid Access Token.
 
-### 3. Frontend Setup
+🍿 Discovery, Onboarding, & Engine Channels
+🟢 POST /api/v1/cold-start/preferences
 
-```bash
-# Navigate to the frontend directory
-cd frontend
+Description: Maps 3 structural genres to build an initial interaction weights user profile.
 
-# Install dependencies
-npm install
+Security Context: Guest Context or Access Token.
 
-# Create your .env file
-copy .env.example .env    # Windows
-# cp .env.example .env    # macOS/Linux
+🔵 GET /api/v1/public/trending
 
-# Start the dev server
-npm run dev
-```
+Description: Pulls global index layouts optimized via general system tracking activity weights.
 
-The frontend will be available at: **http://localhost:5173**
+Security Context: Guest Context or Access Token.
 
-### 4. Google OAuth Setup (Optional)
+🔵 GET /api/v1/recommendations/forged
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
-2. Create a new project (or select existing)
-3. Go to **APIs & Services → Credentials**
-4. Click **Create Credentials → OAuth 2.0 Client ID**
-5. Set **Application type** to "Web application"
-6. Add **Authorized JavaScript origins**: `http://localhost:5173`
-7. Copy the **Client ID**
-8. Paste it in:
-   - `backend/.env` → `GOOGLE_CLIENT_ID`
-   - `frontend/.env` → `VITE_GOOGLE_CLIENT_ID`
+Description: Generates personalized content streams using custom algorithmic models.
 
----
+Security Context: Requires valid Access Token.
 
-## 🔌 API Endpoints
+🔵 GET /api/v1/recommendations/alchemist
 
-| Method | Endpoint            | Description                | Auth Required |
-|--------|---------------------|----------------------------|---------------|
-| POST   | `/api/auth/signup`  | Register a new user        | No            |
-| POST   | `/api/auth/login`   | Login with email/password  | No            |
-| POST   | `/api/auth/google`  | Login/register with Google | No            |
-| GET    | `/api/auth/me`      | Get current user profile   | Yes           |
-| POST   | `/api/auth/logout`  | Logout                     | Yes           |
-| GET    | `/api/auth/status`  | Check auth status          | Optional      |
+Description: Streams spotlight content compiled using verified global reviewer metadata.
 
----
+Security Context: Open / Public.
 
-## 🧩 Extending the System
+🗄️ Vault Table Control
+🔵 GET /api/watchlist/{user_id}
 
-This architecture is designed to be modular. To add new features:
+Description: Gathers the active user dataset matching personal vault tracking profiles.
 
-1. **New model** → Add to `backend/app/database/models.py`
-2. **New schemas** → Create in `backend/app/schemas/`
-3. **New routes** → Create in `backend/app/routes/` and register in `main.py`
-4. **New pages** → Create in `frontend/src/pages/` and add to `App.jsx`
-5. **Protected endpoints** → Use `Depends(get_current_user)` dependency
-6. **Optional auth** → Use `Depends(get_optional_user)` dependency
+Security Context: Requires valid Access Token.
 
----
+🟢 POST /api/watchlist/update
 
-## 📦 Key Dependencies
+Description: Modifies and toggles active item states between Plan to Watch and Completed schemas.
 
-**Backend:**
-- FastAPI, Uvicorn, SQLAlchemy, Pydantic
-- python-jose (JWT), passlib (bcrypt), httpx (Google OAuth)
+Security Context: Requires valid Access Token.
 
-**Frontend:**
-- React 18, React Router v6, Axios
-- Tailwind CSS v3, Vite
+🔴 DELETE /api/watchlist/{anime_id}
+
+Description: Discards a target entry completely from the user's relational tracking matrix rows.
+
+Security Context: Requires valid Access Token.
+
+🛠️ Infrastructure Overview
+[!CAUTION]
+PRODUCTION ENGINE MAP
+
+Framework Core: FastAPI (Asynchronous Python ASGI Web Hub)
+
+Compilation Engine: React 18 bundled via ultra-low latency Vite infrastructure
+
+Client-Side Cache Engine: TanStack Query (Query client runtime & mutation cache manager)
+
+Relational Backend Database: Supabase Cloud PostgreSQL Cluster
+
+High-Speed Cache Layer: Upstash Serverless Redis (Prefix index execution framework)
+
+Messaging Node: Automated SMTP Gmail App Integration pipeline (OTP infrastructure)
