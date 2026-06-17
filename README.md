@@ -1,16 +1,21 @@
 # 🌌 ANIDost — Advanced Anime Vault & Deep Personalization Hub
 
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/Frontend-React_18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/Build-Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![Supabase](https://img.shields.io/badge/Database-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Redis](https://img.shields.io/badge/Cache-Upstash_Redis-FF4438?style=flat-square&logo=redis&logoColor=white)](https://upstash.com/)
+⚡ **The Ultimate Full-Stack Ecosystem for Trackers & Otakus** ⚡
+
+![Backend-FastAPI](https://img.shields.io/badge/Backend-FastAPI_v0.110+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Frontend-React](https://img.shields.io/badge/Frontend-React_v18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Build-Vite](https://img.shields.io/badge/Compiler-Vite_Next-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![TanStack-Query](https://img.shields.io/badge/Client_Cache-TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)
+![Database-Supabase](https://img.shields.io/badge/Cloud_Database-Supabase_Postgres-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Cache-Redis](https://img.shields.io/badge/Memory_Cache-Upstash_Redis-FF4438?style=for-the-badge&logo=redis&logoColor=white)
 
 ---
 
 ## 📖 Project Overview & Engineering Introduction
 
-Modern media tracking platforms frequently suffer from **discovery fatigue** and **sluggish data synchronization**. Users are often forced to look through generic, unpersonalized homepages, while tracking modifications (like moving an entry from a watch list to a completed archive) are bottle-necked by sequential database round-trips that introduce noticeable user-interface latency. 
+> [!NOTE]
+> **ARCHITECTURAL MISSION**
+> Modern media tracking platforms frequently suffer from **discovery fatigue** and **sluggish data synchronization**. Users are often forced to wade through generic, unpersonalized homepages, while tracking modifications (like moving an entry from a watch list to a completed archive) are bottlenecked by sequential database round-trips that introduce noticeable user-interface latency. 
 
 **ANIDost** solves these architectural flaws by introducing a high-performance, asynchronous anime tracking and discovery ecosystem. The core philosophy of the platform centers around providing an immediate, highly personalized user experience from the very first interaction. By decoupling the presentation layer from heavy cloud database transactions, ANIDost balances real-time performance with deep user personalization.
 
@@ -20,35 +25,35 @@ The client application features a responsive, dark glassmorphic interface built 
 
 ## 🧠 Architectural Theory & System Deep-Dive
 
-To support thousands of simultaneous actions without degrading platform speed, ANIDost implements four core software engineering patterns:
+To support thousands of simultaneous actions without degrading platform speed, ANIDost implements a **Dual-Layer Caching Topology** paired with a scalable data persistence layer:
 
-### 1. In-Memory Prefix Search Trie Indexing
-Traditional database text queries rely on heavy relational operations like SQL `LIKE %query%` statements, which force a sequential table scan across thousands of database rows, leading to severe latency bottlenecks. 
+### 🔷 1. Client-Side State & Cache Hydration (TanStack Query)
+To eradicate redundant network overhead and eliminate jarring loading spinners, the frontend utilizes **TanStack Query (React Query)** as its asynchronous state-management engine.
+- **Stale-While-Revalidate (SWR):** TanStack Query intelligently caches API responses (such as the watchlist or recommendation arrays) locally. When a user navigates between views, cached data is rendered instantly, while a background fetch ensures the UI silently updates if server data has changed.
+- **Optimistic UI Mutation Machine:** When a user clicks *Mark as Completed*, TanStack Query immediately updates the client cache directly, instantly incrementing the *Completed* dashboard card counter and updating the tracking button state (`O(1)` perceived latency).
 
-ANIDost completely bypasses this by constructing a pre-computed **Prefix Search Tree (Trie Map)** on application startup. 
-* The system pulls the baseline catalog data and maps **15,850+ unique anime titles** into **54,953 high-speed string search prefixes**.
-* This prefix index map is cached in-memory using an **Upstash Serverless Redis** execution layer. 
-* When a user searches for an anime title, lookups achieve a highly optimized time complexity of $O(k)$ (where $k$ represents the string length of the user's input query) instead of an $O(N)$ database scan. Lookups are instantaneous, responding within single-digit milliseconds.
+> [!IMPORTANT]
+> **TRANSACTIONAL FAULT ROLLBACKS**
+> If the underlying Axios HTTP request to the FastAPI server fails, TanStack Query catches the exception, fires a targeted visual toast notification (`Network error. Reverted changes.`), and automatically rolls the client cache back to its exact previous source-of-truth state.
 
-### 2. Multi-Tiered Hybrid Recommendation Matrices
-Personalization is divided into independent pipelines to solve the classic **"Cold-Start Problem"** (when a new user opens an application and the system has no historical data to recommend items):
-* **Onboarding Seed Pipeline:** New accounts and anonymous guest sessions pass through an initial onboarding gateway requiring a **3-genre affinity selection**. This feeds immediate structural input parameters into the discovery pipeline.
-* **Forged for You (Content-Based Core):** A heavy-lifting background algorithm that tracks user preference weightings across a dynamic multi-dimensional genre matrix. As items are moved into the personal vault, these vector weights adjust in real-time.
-* **Recommended for You (Collaborative Filter):** Tracks state modifications in the global database, cross-referencing high-affinity titles with overlapping watch parameters across the user network.
-* **Alchemist's Choice (Curated Heuristic Engine):** Processes verified reviewer metadata, processing heavy-tailed global ranking statistics to surface highly rated masterpiece entries without skewing feeds toward purely mainstream titles.
+### 🔷 2. High-Speed Backend Memory Caching (Upstash Serverless Redis)
+Traditional database text queries rely on heavy relational operations like SQL `LIKE` statements, which force a sequential table scan across thousands of database rows, leading to severe latency bottlenecks. 
+- **In-Memory Prefix Search Indexing:** On application startup, the FastAPI backend processes raw catalog data, mapping **15,850+ unique anime titles** into **54,953 high-speed string search prefixes**, caching this lookup index in an ultra-low latency Upstash Serverless Redis layer.
+- **Optimized Search Caching:** Implemented a Redis-backed search caching layer that stores search prefixes and their corresponding results. Repeated searches are served directly from cache, significantly reducing database load and improving response times from database-bound lookups to single-digit milliseconds for cached queries.
+- **Global Feed Caching:** Heavy aggregations, such as the *Trending Now* dashboard slider, are processed intermittently and cached in Redis, preventing repetitive calculation loops on every single user request.
 
-### 3. Asymmetric Dual-Token Security Machine
-Authentication security is divided into strict authorization tiers using asymmetric lifespan token handling:
-* **Short-Lived Access Tokens:** Signed using highly secure cryptographic hashes (`HS256` keys generated via deep 32-byte hexadecimal secrets), these tokens handle secure stateless API authorization with an aggressive 30-minute expiration boundary.
-* **Long-Lived Refresh Tokens:** Automated processing states manage secure session continuity behind the scenes, allowing seamless token rotation without forcing user logouts.
-* **Transient Guest Tokens:** To keep the database free of dead rows, unauthenticated users are assigned temporary, client-side guest sessions. This lets them use the 3-genre personalization matrix and build localized watchlist arrays entirely in-memory before upgrading to an official account.
-* **SMTP Transaction verification:** Account registration is protected using an automated email verification engine. The FastAPI backend connects directly to secure SMTP mail pathways, generating a random one-time passcode (OTP) to guarantee real-world user validation.
+### 🔷 3. Persistent Core Storage & Auth Engine (Supabase Cloud PostgreSQL)
+While TanStack Query and Redis govern transient speed, **Supabase** serves as the immutable relational foundation of the platform.
+- **Relational Database Integrity:** Running a cloud-hosted PostgreSQL instance, Supabase safely stores persistent user schema records, active watchlist tables, multi-dimensional genre preference vectors, and verified history tables.
+- **Frictionless Social Provisioning:** The backend maps native frontend Google OAuth tokens directly into the Supabase security layer, allowing instant user profile creation and session verification without writing custom database bridges.
 
-### 4. Optimistic UI and Transactional Fault Rollbacks
-To maximize perceived responsiveness, tracking interactions (like clicking *Mark as Completed*) use an **Optimistic UI Pattern**. 
-* The moment a user clicks the button, the client-side state manager immediately increments the *Completed* numerical card tracker, removes the card from the active layout, and triggers success animations assuming a successful transaction ($O(1)$ perceived latency).
-* Simultaneously, an asynchronous Axios HTTP request is dispatched to the FastAPI controller backend.
-* If the remote cloud database transaction fails (due to a network dropout, Supabase connection error, or backend fault), an **Axios Interceptor Catch-Guard** intercepts the error code. It instantly activates an automated rollback sequence—reverting the UI numbers, returning the anime card to its original position, and firing an alert toast: `Network error. Reverted changes.`
+### 🔷 4. Hybrid Recommendation Matrices & Dual-Token Security
+- **Onboarding Seed Pipeline:** New accounts and anonymous guest sessions pass through an initial onboarding gateway requiring a **3-genre affinity selection**. This feeds immediate structural input parameters into the discovery pipeline.
+- **Forged for You Engine:** An advanced, algorithmically weighted suggestion compiler running cross-references against both your genre settings and global watch histories.
+
+> [!TIP]
+> **SECURITY BOUNDARIES**
+> Authenticated member state is isolated using short-lived Access Tokens (30-minute expiration boundaries) coupled with secure long-lived Refresh Token processing loops, keeping access boundaries completely secure. Traditional registration pathways use an automatic backend SMTP configuration layout to securely deliver random OTP (One-Time Password) confirmation codes via email, validating user accounts instantly.
 
 ---
 
@@ -99,4 +104,94 @@ ML_pro/
 │   └── .env
 └── README.md
 
-🔌 Unified API Routing Interface🔐 Authentication, Validation, & Guest ControlMethodEndpointDescriptionToken ContextPOST/api/auth/signupProvisions profile records and dispatches transaction verification OTPNonePOST/api/auth/verify-otpValidates target register code token to activate account boundsNonePOST/api/auth/loginTraditional credential handshake; issues standard dual-token pairingsAccess + RefreshPOST/api/auth/googleValidates social authentication payloads and issues credentialsAccess + RefreshGET/api/auth/meHydrates application layouts with full profile recordsAccess Token🍿 Discovery, Onboarding, & Engine ChannelsMethodEndpointDescriptionToken ContextPOST/api/v1/cold-start/preferencesMaps 3 structural genres to build an initial interaction weights profileGuest / User TokenGET/api/v1/public/trendingPulls global index layouts optimized via general tracking activity weightsGuest / User TokenGET/api/v1/recommendations/forgedGenerates personalized algorithmic titles relative to user traitsAccess TokenGET/api/v1/recommendations/alchemistStreams spotlight content compiled through verified critic scoresOpen / Public🗄️ Vault Table ControlMethodEndpointDescriptionToken ContextGET/api/watchlist/{user_id}Gathers active user dataset properties matching vault profilesAccess TokenPOST/api/watchlist/updateUpdates active elements between Plan to Watch and Completed schemasAccess TokenDELETE/api/watchlist/{anime_id}Discards an entry completely from the associated tracking matrix rowAccess Token🛠️ Infrastructure OverviewFramework Core: FastAPI (Asynchronous Python ASGI Web Hub)Compilation Engine: React 18 bundled via ultra-low latency Vite infrastructureRelational Backend: Supabase Cloud PostgreSQL ClusterHigh-Speed Cache Layer: Upstash Serverless Redis (Prefix index execution framework)Messaging Node: Automated SMTP Gmail App Integration pipeline (OTP infrastructure)
+🔌 Unified API Routing Interface
+🔐 Authentication, Validation, & Guest Control
+🟢 POST /api/auth/signup
+
+Description: Provisions profile records and dispatches transaction verification OTP.
+
+Security Context: Public (None).
+
+🟢 POST /api/auth/verify-otp
+
+Description: Validates target register code token to activate account boundaries.
+
+Security Context: Public (None).
+
+🟢 POST /api/auth/login
+
+Description: Traditional credential handshake; issues standard secure dual-token pairings.
+
+Security Context: Access + Refresh Tokens.
+
+🟢 POST /api/auth/google
+
+Description: Validates incoming Google social authentication payloads and provisions credentials.
+
+Security Context: Access + Refresh Tokens.
+
+🔵 GET /api/auth/me
+
+Description: Hydrates frontend application layouts with verified active profile records.
+
+Security Context: Requires valid Access Token.
+
+🍿 Discovery, Onboarding, & Engine Channels
+🟢 POST /api/v1/cold-start/preferences
+
+Description: Maps 3 structural genres to build an initial interaction weights user profile.
+
+Security Context: Guest Context or Access Token.
+
+🔵 GET /api/v1/public/trending
+
+Description: Pulls global index layouts optimized via general system tracking activity weights.
+
+Security Context: Guest Context or Access Token.
+
+🔵 GET /api/v1/recommendations/forged
+
+Description: Generates personalized content streams using custom algorithmic models.
+
+Security Context: Requires valid Access Token.
+
+🔵 GET /api/v1/recommendations/alchemist
+
+Description: Streams spotlight content compiled using verified global reviewer metadata.
+
+Security Context: Open / Public.
+
+🗄️ Vault Table Control
+🔵 GET /api/watchlist/{user_id}
+
+Description: Gathers the active user dataset matching personal vault tracking profiles.
+
+Security Context: Requires valid Access Token.
+
+🟢 POST /api/watchlist/update
+
+Description: Modifies and toggles active item states between Plan to Watch and Completed schemas.
+
+Security Context: Requires valid Access Token.
+
+🔴 DELETE /api/watchlist/{anime_id}
+
+Description: Discards a target entry completely from the user's relational tracking matrix rows.
+
+Security Context: Requires valid Access Token.
+
+🛠️ Infrastructure Overview
+[!CAUTION]
+PRODUCTION ENGINE MAP
+
+Framework Core: FastAPI (Asynchronous Python ASGI Web Hub)
+
+Compilation Engine: React 18 bundled via ultra-low latency Vite infrastructure
+
+Client-Side Cache Engine: TanStack Query (Query client runtime & mutation cache manager)
+
+Relational Backend Database: Supabase Cloud PostgreSQL Cluster
+
+High-Speed Cache Layer: Upstash Serverless Redis (Prefix index execution framework)
+
+Messaging Node: Automated SMTP Gmail App Integration pipeline (OTP infrastructure)
