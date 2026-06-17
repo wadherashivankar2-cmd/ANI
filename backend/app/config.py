@@ -26,7 +26,6 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     # ─── Google OAuth ────────────────────────
     GOOGLE_CLIENT_ID_APP: str = ""
-    GOOGLE_CLIENT_SECRET: str = None
     REDIS_URL: str = "redis://localhost:6379"
     # ─── App ─────────────────────────────────
     FRONTEND_URL: str = "http://127.0.0.1:3000"
