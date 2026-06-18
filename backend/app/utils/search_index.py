@@ -1,6 +1,17 @@
 from collections import defaultdict
 from pathlib import Path
 import pickle
+import psutil
+import os
+import gc
+
+def log_memory(stage):
+    process = psutil.Process(os.getpid())
+    mem_mb = process.memory_info().rss / 1024 / 1024
+    print(f"  [search_index] {stage}: {mem_mb:.2f} MB")
+    return mem_mb
+
+log_memory("Before loading anime_df")
 
 # Load anime_df directly to avoid loading it in shared_data
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -8,6 +19,8 @@ saved_models_path = BASE_DIR / "models" / "saved_models"
 
 with open(saved_models_path / "anime_data.pkl", "rb") as f:
     anime_df = pickle.load(f)
+
+log_memory("After loading anime_df")
 
 # -----------------------------------
 # CLEAN TITLES
@@ -98,10 +111,14 @@ for prefix in prefix_index:
 
     prefix_index[prefix] = unique_items
 
+log_memory("After building prefix_index")
+
 # -----------------------------------
 # MEMORY OPTIMIZATION: Delete anime_df after building index
 # -----------------------------------
 del anime_df
+gc.collect()
+log_memory("After deleting anime_df")
 
 # -----------------------------------
 # INDEX MAPPINGS (for matrix operations)
@@ -138,11 +155,8 @@ data_scores = [get_score(uid) for uid in sorted_uids]
 data_members = [get_members(uid) for uid in sorted_uids]
 data_uids = sorted_uids
 
-# -----------------------------------
-# DEBUG INFO
-# -----------------------------------
-
-print("Search index loaded successfully!")
+log_memory("After building all data structures")
+print(f"Search index loaded successfully!")
 print(f"Total anime: {len(uid_to_anime)}")
 print(f"Total prefixes: {len(prefix_index)}")
 # -----------------------------------
