@@ -45,7 +45,10 @@ def get_anime_details(mal_id):
             "genres": [
                 genre["name"]
                 for genre in data.get("genres", [])
-            ]
+            ],
+            "trailer_url": data.get("trailer", {}).get("url"),
+            "youtube_id": data.get("trailer", {}).get("youtube_id"),
+            "embed_url": data.get("trailer", {}).get("embed_url")
         }
 
     except requests.exceptions.HTTPError:

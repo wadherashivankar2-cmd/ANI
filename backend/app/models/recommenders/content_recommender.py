@@ -119,7 +119,9 @@ def recommend_content(uid, top_n=10):
             "genre": data_genres[idx],
             "similarity": display_sim[idx], # store unboosted display similarity
             "final_score": final_score,
-            "clean_title": cand_clean
+            "clean_title": cand_clean,
+            "members": data_members[idx],
+            "score": data_scores[idx]
         })
 
     # Sort all candidates by final score descending

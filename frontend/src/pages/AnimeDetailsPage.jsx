@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AnimeHeader from '../components/AnimeHeader';
 import AnimeInfo from '../components/AnimeInfo';
+import VideoPlayer from '../components/VideoPlayer';
 import Skeleton from '../components/Skeleton';
 import { getAnimeDetails } from '../services/animeService';
 import { useAuth } from '../context/AuthContext';
@@ -197,6 +198,17 @@ export default function AnimeDetailsPage() {
             score={anime.score}
             episodes={anime.episodes}
           />
+          
+          {/* Video Player */}
+          {(anime.embed_url || anime.youtube_id || anime.trailer_url) && (
+            <VideoPlayer
+              embed_url={anime.embed_url}
+              youtube_id={anime.youtube_id}
+              trailer_url={anime.trailer_url}
+              title={anime.title}
+            />
+          )}
+          
           <AnimeInfo
             description={anime.description}
             genres={anime.genres}
