@@ -6,7 +6,6 @@ from sklearn.preprocessing import minmax_scale
 
 # Import shared resources
 from app.models.recommenders.shared_data import (
-    data,
     genre_matrix,
     synopsis_matrix,
 )
@@ -25,7 +24,7 @@ from app.utils.search_index import (
 
 # Precompute cleaned titles for fast duplicate checking using base franchise name delimiters
 cleaned_titles = {}
-for idx in range(len(data)):
+for idx in range(len(data_uids)):
     t = data_titles[idx].lower().strip()
     for delim in [':', ' - ', ' movie', ' film', ' ova', ' special', ' season', ' 2nd', ' 3rd', ' recap']:
         if delim in t:
@@ -94,7 +93,7 @@ def recommend_content(uid, top_n=10):
     # Compute final scores combining similarity (50%), user rating (30%), and popularity (20%)
     query_clean = cleaned_titles[anime_index]
     results = []
-    for idx in range(len(data)):
+    for idx in range(len(data_uids)):
         if idx == anime_index:
             continue
             

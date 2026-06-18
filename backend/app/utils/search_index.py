@@ -1,7 +1,13 @@
 from collections import defaultdict
+from pathlib import Path
+import pickle
 
-# Import shared DataFrame
-from app.models.recommenders.shared_data import anime_df
+# Load anime_df directly to avoid loading it in shared_data
+BASE_DIR = Path(__file__).resolve().parent.parent
+saved_models_path = BASE_DIR / "models" / "saved_models"
+
+with open(saved_models_path / "anime_data.pkl", "rb") as f:
+    anime_df = pickle.load(f)
 
 # -----------------------------------
 # CLEAN TITLES
@@ -93,40 +99,43 @@ for prefix in prefix_index:
     prefix_index[prefix] = unique_items
 
 # -----------------------------------
+# MEMORY OPTIMIZATION: Delete anime_df after building index
+# -----------------------------------
+del anime_df
+
+# -----------------------------------
 # INDEX MAPPINGS (for matrix operations)
 # -----------------------------------
 
-uid_to_index = {uid: idx for idx, uid in enumerate(sorted(uid_to_anime.keys()))}
+sorted_uids = sorted(uid_to_anime.keys())
+uid_to_index = {uid: idx for idx, uid in enumerate(sorted_uids)}
 index_to_uid = {idx: uid for uid, idx in uid_to_index.items()}
 
 # -----------------------------------
-# ADDITIONAL LOOKUP DICTIONARIES (for compatibility with recommenders)
+# MEMORY OPTIMIZATION: Helper functions for on-demand access
 # -----------------------------------
 
-id_to_title = {uid: anime_obj["title"] for uid, anime_obj in uid_to_anime.items()}
-id_to_display_title = {}
-id_to_genres = {}
-id_to_score = {uid: anime_obj["score"] for uid, anime_obj in uid_to_anime.items()}
-id_to_members = {uid: anime_obj["members"] for uid, anime_obj in uid_to_anime.items()}
-id_to_image = {uid: anime_obj["image_url"] for uid, anime_obj in uid_to_anime.items()}
+def get_title(uid): return uid_to_anime.get(uid, {}).get("title", "")
+def get_display_title(uid): return uid_to_anime.get(uid, {}).get("display_title", "")
+def get_genres(uid): return uid_to_anime.get(uid, {}).get("genre", "")
+def get_score(uid): return uid_to_anime.get(uid, {}).get("score", 0)
+def get_members(uid): return uid_to_anime.get(uid, {}).get("members", 0)
+def get_image(uid): return uid_to_anime.get(uid, {}).get("image_url", "")
 
-# Get genres and display_title from original dataframe
-for uid in uid_to_anime.keys():
-    row = anime_df[anime_df["uid"] == uid]
-    if not row.empty:
-        id_to_genres[uid] = row.iloc[0]["genre"]
-        id_to_display_title[uid] = row.iloc[0].get("display_title", row.iloc[0]["title"])
+# Create compatibility dictionaries (needed for recommenders)
+id_to_title = {uid: get_title(uid) for uid in sorted_uids}
+id_to_display_title = {uid: get_display_title(uid) for uid in sorted_uids}
+id_to_genres = {uid: get_genres(uid) for uid in sorted_uids}
+id_to_score = {uid: get_score(uid) for uid in sorted_uids}
+id_to_members = {uid: get_members(uid) for uid in sorted_uids}
+id_to_image = {uid: get_image(uid) for uid in sorted_uids}
 
-# -----------------------------------
-# LISTS (for compatibility with content recommender)
-# -----------------------------------
-
-sorted_uids = sorted(uid_to_anime.keys())
-data_titles = [uid_to_anime[uid]["title"] for uid in sorted_uids]
-data_display_titles = [id_to_display_title[uid] for uid in sorted_uids]
-data_genres = [id_to_genres[uid] for uid in sorted_uids]
-data_scores = [uid_to_anime[uid]["score"] for uid in sorted_uids]
-data_members = [uid_to_anime[uid]["members"] for uid in sorted_uids]
+# Create lists for content recommender (necessary for matrix operations)
+data_titles = [get_title(uid) for uid in sorted_uids]
+data_display_titles = [get_display_title(uid) for uid in sorted_uids]
+data_genres = [get_genres(uid) for uid in sorted_uids]
+data_scores = [get_score(uid) for uid in sorted_uids]
+data_members = [get_members(uid) for uid in sorted_uids]
 data_uids = sorted_uids
 
 # -----------------------------------
