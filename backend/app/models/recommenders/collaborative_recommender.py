@@ -1,6 +1,15 @@
 from pathlib import Path
 import pickle
 import numpy as np
+import psutil
+import os
+import gc
+
+def log_memory(stage):
+    process = psutil.Process(os.getpid())
+    mem_mb = process.memory_info().rss / 1024 / 1024
+    print(f"  [collaborative] {stage}: {mem_mb:.2f} MB")
+    return mem_mb
 
 # Import lookup dictionaries from search_index
 from app.utils.search_index import (
@@ -25,16 +34,23 @@ saved_models_path = (
 # LOAD MODELS
 # ----------------------------
 
+log_memory("Before loading item_similarity")
+
 item_similarity = np.load(
     saved_models_path / "item_similarity.npy"
 )
 
+log_memory("After loading item_similarity")
+
 with open(saved_models_path / "cf_mappings.pkl", "rb") as f:
     mappings = pickle.load(f)
+
+log_memory("After loading mappings")
 
 anime_to_index = mappings["anime_to_index"]
 index_to_anime = mappings["index_to_anime"]
 
+log_memory("After extracting mappings")
 print("Collaborative recommender models loaded successfully!")
 
 

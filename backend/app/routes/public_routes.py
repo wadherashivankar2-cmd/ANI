@@ -4,15 +4,29 @@ from typing import List
 import pandas as pd
 from pathlib import Path
 import pickle
+import psutil
+import os
+import gc
 from app.database.connection import get_db
 from app.models.watchlist import Watchlist
 from sqlalchemy import func, text
 
+def log_memory(stage):
+    process = psutil.Process(os.getpid())
+    mem_mb = process.memory_info().rss / 1024 / 1024
+    print(f"  [public_routes] {stage}: {mem_mb:.2f} MB")
+    return mem_mb
+
 # Load anime_df directly for public routes
 BASE_DIR = Path(__file__).resolve().parent.parent
 saved_models_path = BASE_DIR / "models" / "saved_models"
+
+log_memory("Before loading anime_df")
+
 with open(saved_models_path / "anime_data.pkl", "rb") as f:
     anime_df = pickle.load(f)
+
+log_memory("After loading anime_df")
 
 from app.services.cache_service import (
     get_trending_cache,
