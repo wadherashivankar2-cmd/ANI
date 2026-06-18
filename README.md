@@ -1,5 +1,7 @@
 # 🌌 ANIDost — Advanced Anime Vault & Deep Personalization Hub
 
+Check out the live website here: [ani-dost.vercel.app](https://ani-dost.vercel.app)
+
 ⚡ **The Ultimate Full-Stack Ecosystem for Trackers & Otakus** ⚡
 
 ![Backend-FastAPI](https://img.shields.io/badge/Backend-FastAPI_v0.110+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
