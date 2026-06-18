@@ -1,7 +1,6 @@
 from app.models.recommenders.content_recommender import (
     recommend_content,
     get_content_similarity_vector,
-    data as content_data,
     uid_to_index
 )
 

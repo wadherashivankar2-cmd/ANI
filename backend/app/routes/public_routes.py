@@ -2,13 +2,18 @@ from fastapi import APIRouter, Query, Depends
 from sqlalchemy.orm import Session
 from typing import List
 import pandas as pd
+from pathlib import Path
+import pickle
 from app.database.connection import get_db
 from app.models.watchlist import Watchlist
 from sqlalchemy import func, text
 
-# Reuse the dataframe loaded from search_index if available,
-# or just import the path directly.
-from app.utils.search_index import anime_df
+# Load anime_df directly for public routes
+BASE_DIR = Path(__file__).resolve().parent.parent
+saved_models_path = BASE_DIR / "models" / "saved_models"
+with open(saved_models_path / "anime_data.pkl", "rb") as f:
+    anime_df = pickle.load(f)
+
 from app.services.cache_service import (
     get_trending_cache,
     set_trending_cache,
