@@ -48,25 +48,10 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')" || exit 1
 
 # ── Start Uvicorn ─────────────────────────────────────────────
-# WORKER CONFIGURATION FOR MEMORY LIMITS:
-# 
-# Memory usage per worker: ~292 MB (includes search_index, matrices, anime_df)
-# 
-# For 512 MB limit (Render Free tier):
-#   --workers 1  (max 1 worker to stay under 512 MB)
-# 
-# For 1 GB limit (Render Starter):
-#   --workers 2  (2 workers = ~584 MB, under 1 GB)
-# 
-# For 2 GB limit (Render Standard/Pro):
-#   --workers 4  (4 workers = ~1.2 GB, under 2 GB)
-# 
-# General formula: workers = floor(available_memory / 300)
-# 
-# Tune to (2 * CPU_cores + 1) only if memory allows
+# workers: tune to (2 * CPU_cores + 1) in production
 CMD ["uvicorn", "app.main:app", \
      "--host", "0.0.0.0", \
      "--port", "8000", \
-     "--workers", "1", \
+     "--workers", "2", \
      "--log-level", "info", \
      "--access-log"]

@@ -43,9 +43,5 @@ numpy==2.3.5
 scikit-learn==1.8.0
 pandas==3.0.1
 
-# System monitoring & memory logging
-# (used in app/main.py and other modules)
-psutil==6.1.0
-
 # CORS
 # (included in FastAPI/Starlette)
