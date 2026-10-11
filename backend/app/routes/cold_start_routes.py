@@ -7,7 +7,9 @@ API endpoints for managing user cold start preferences.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
+from datetime import datetime
+from pydantic import BaseModel
 import json
 
 from ..database import get_db
@@ -31,21 +33,21 @@ def create_cold_start_preference(
 ):
     """
     Create or update cold start preferences for the current user.
-    
+
     If preferences already exist, they will be updated.
     """
     # Check if preferences already exist
     existing = db.query(ColdStartPreference).filter(
         ColdStartPreference.user_id == current_user.id
     ).first()
-    
+
     if existing:
         # Update existing preferences
         existing.genres = json.dumps(preference.genres)
         existing.animes = json.dumps(preference.animes)
         db.commit()
         db.refresh(existing)
-        
+
         # Convert back to response format
         return ColdStartPreferenceResponse(
             id=existing.id,
@@ -65,7 +67,7 @@ def create_cold_start_preference(
         db.add(new_preference)
         db.commit()
         db.refresh(new_preference)
-        
+
         # Convert back to response format
         return ColdStartPreferenceResponse(
             id=new_preference.id,
@@ -77,32 +79,40 @@ def create_cold_start_preference(
         )
 
 
-@router.get("/preferences", response_model=ColdStartPreferenceResponse)
+@router.get("/preferences", status_code=status.HTTP_200_OK)
 def get_cold_start_preference(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     Get cold start preferences for the current user.
+    Returns 200 with empty genres/animes if preferences have not been set yet.
     """
     preference = db.query(ColdStartPreference).filter(
         ColdStartPreference.user_id == current_user.id
     ).first()
-    
+
     if not preference:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Cold start preferences not found"
-        )
-    
-    return ColdStartPreferenceResponse(
-        id=preference.id,
-        user_id=preference.user_id,
-        genres=json.loads(preference.genres),
-        animes=json.loads(preference.animes),
-        created_at=preference.created_at,
-        updated_at=preference.updated_at,
-    )
+        # Return 200 OK with empty lists instead of raising a 404 exception
+        return {
+            "id": None,
+            "user_id": current_user.id,
+            "has_preferences": False,
+            "genres": [],
+            "animes": [],
+            "created_at": None,
+            "updated_at": None,
+        }
+
+    return {
+        "id": preference.id,
+        "user_id": preference.user_id,
+        "has_preferences": True,
+        "genres": json.loads(preference.genres) if isinstance(preference.genres, str) else preference.genres,
+        "animes": json.loads(preference.animes) if isinstance(preference.animes, str) else preference.animes,
+        "created_at": preference.created_at,
+        "updated_at": preference.updated_at,
+    }
 
 
 @router.put("/preferences", response_model=ColdStartPreferenceResponse)
@@ -117,18 +127,18 @@ def update_cold_start_preference(
     existing = db.query(ColdStartPreference).filter(
         ColdStartPreference.user_id == current_user.id
     ).first()
-    
+
     if not existing:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Cold start preferences not found"
         )
-    
+
     existing.genres = json.dumps(preference.genres)
     existing.animes = json.dumps(preference.animes)
     db.commit()
     db.refresh(existing)
-    
+
     return ColdStartPreferenceResponse(
         id=existing.id,
         user_id=existing.user_id,
@@ -150,14 +160,14 @@ def delete_cold_start_preference(
     preference = db.query(ColdStartPreference).filter(
         ColdStartPreference.user_id == current_user.id
     ).first()
-    
+
     if not preference:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Cold start preferences not found"
         )
-    
+
     db.delete(preference)
     db.commit()
-    
+
     return None

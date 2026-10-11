@@ -3,13 +3,15 @@ Recommender Service
 """
 
 from typing import Dict, List
+import logging
 
 from app.models.recommenders.hybrid_recommender import recommend_hybrid
-
 from app.services.cache_service import (
     get_recommendation_cache,
     set_recommendation_cache
 )
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["get_hybrid_recommendations"]
 
@@ -30,7 +32,17 @@ def get_hybrid_recommendations(
     # -----------------------------
     # GENERATE RECOMMENDATIONS
     # -----------------------------
-    results = recommend_hybrid(uid, top_k=top_k)
+    try:
+        results = recommend_hybrid(uid, top_k=top_k)
+    except Exception as e:
+        # Catch missing cold-start preference errors gracefully
+        logger.warning(
+            f"Failed to generate recommendations for user {uid}: {e}")
+        # Return an empty list so FastAPI returns HTTP 200 with [] instead of HTTP 404/500
+        return []
+
+    if not results:
+        return []
 
     # -----------------------------
     # STORE CACHE
@@ -38,6 +50,7 @@ def get_hybrid_recommendations(
     set_recommendation_cache(uid, top_k, results)
 
     return results
+
 
 if __name__ == "__main__":
     results = get_hybrid_recommendations(uid=5114, top_k=10)
